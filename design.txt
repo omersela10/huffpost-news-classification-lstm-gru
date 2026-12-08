@@ -1,0 +1,398 @@
+================================================================================
+ NLP COURSE PROJECT - PART A - DESIGN
+ News category classification with LSTM / GRU (PyTorch)
+ Dataset: HuffPost News Category Dataset (heegyu/news-category-dataset)
+ Status: DRAFT v0.1 - 2026-12-08
+================================================================================
+
+0. GOAL AND DELIVERABLES
+--------------------------------------------------------------------------------
+Goal: classify a news article (headline + short description) into one of 6-8
+broad categories that we define ourselves, using LSTM and GRU networks with
+pre-trained word embeddings, and compare how hyperparameters affect results.
+
+Deliverables (one ZIP file):
+  1. Jupyter notebook that runs top to bottom without errors:
+     data loading, EDA, category merging, model building, training, evaluation.
+  2. PDF report, max 4 pages:
+     - justification of the category merge
+     - EDA insights
+     - LSTM vs GRU comparison across hyperparameters (tables / plots)
+     - analysis: what we tried, what helped, what did not, and why
+  3. Bonus: our own embeddings trained on the data vs. pre-trained ones.
+
+Grading criteria we must design for:
+  - Functionality : every requirement above is covered.
+  - Readability   : clear code, clear notebook.
+  - Quality       : code split into functions (load / build / train / evaluate),
+                    NO hardcoded values - data path and hyperparameters are
+                    passed as arguments (command line / config file).
+  - Research      : real comparison between networks and between settings.
+
+Hard constraint: everything in Part A is implemented in PyTorch.
+
+
+1. THE DATASET - FORMAT, STRUCTURE, CONTENT
+--------------------------------------------------------------------------------
+File: data/news_category_dataset.json (87 MB)
+Source: HuggingFace heegyu/news-category-dataset (copy of the Kaggle
+"News Category Dataset" by Rishabh Misra), license CC BY 4.0.
+
+Format: JSON Lines (one JSON object per line), NOT one big JSON array.
+  -> 209,527 lines = 209,527 articles. Each line is independent.
+  -> Load with: pd.read_json(path, lines=True)
+     or: [json.loads(line) for line in open(path, encoding="utf-8")]
+
+One record (real example, line 1):
+  {
+    "link": "https://www.huffpost.com/entry/covid-boosters-uptake-us_n_632d719ee4b087fae6feaac9",
+    "headline": "Over 4 Million Americans Roll Up Sleeves For Omicron-Targeted COVID Boosters",
+    "category": "U.S. NEWS",
+    "short_description": "Health experts said it is too early to predict whether demand would match up with the 171 million doses of the new boosters the U.S. ordered for the fall.",
+    "authors": "Carla K. Johnson, AP",
+    "date": "2022-09-23"
+  }
+
+Fields (all strings, flat structure, no nesting):
+  Field              Meaning                                 Use in project
+  -----------------  --------------------------------------  -----------------
+  headline           article title (~10 words)               MODEL INPUT
+  short_description  1-2 sentence summary (~20 words),       MODEL INPUT
+                     empty string in ~9% of rows
+  category           original label, one of 42 values,       LABEL (mapped to
+                     upper case (e.g. "POLITICS")            6-8 classes)
+  date               publish date "YYYY-MM-DD", 2012-2022    EDA only (trends)
+  authors            author names, comma separated, may be   EDA only - must NOT
+                     empty (37,418 rows)                     be a model input
+                                                             (leaks the label)
+  link               article URL on huffpost.com             row identity/dedupe;
+                                                             NOT an input (the
+                                                             URL can contain
+                                                             the topic)
+
+Order: rows are sorted by date, newest first (2022 at the top, 2012 at the
+end) -> ALWAYS shuffle / stratify; never split by taking the first N rows.
+
+Facts measured on the file:
+  - 209,527 rows, 6 fields per row.
+  - 42 categories (assignment says 41; U.S. NEWS was added in the 2022
+    release). Full counts in data/categories.md.
+  - Heavy imbalance: POLITICS = 17.0%; smallest (EDUCATION) = 0.48%.
+  - Data quality issues found:
+      * 41 duplicate links
+      * 489 duplicate (headline, short_description) pairs
+      * 6 empty headlines, 19,712 empty short descriptions (~9.4%)
+  - Length (whitespace words):
+      * headline only            : mean 9.6,  p95 15, max 44
+      * headline + description   : mean 29.3, p95 55, p99 66, max 245
+    -> max_len of ~64 tokens for headline+description covers ~99% of rows.
+  - Some categories exist only in certain years (e.g. U.S. NEWS only 2022,
+    WORLDPOST / THE WORLDPOST in earlier years) -> the label set partly
+    reflects HuffPost's site structure over time, not only topic.
+
+
+2. MILESTONES
+--------------------------------------------------------------------------------
+  M0  Environment & repo setup ............................ (work PC + GPU)
+  M1  EDA + preprocessing decisions
+  M2  Category mapping 42 -> 6-8 (similarity analysis + justification)
+  M3  Fixed train / validation / test split (frozen, committed)
+  M4  Code skeleton: data, embeddings, models, train, evaluate, CLI
+  M5  Pilot: first LSTM + GRU run, pick the embedding, check vs. target
+  M6  Runtime measurement -> experiment budget and plan
+  M7  Hyperparameter experiments (LSTM and GRU)
+  M8  Bonus: own embeddings vs. pre-trained
+  M9  Final notebook, report (<=4 pages), ZIP submission
+
+Each milestone ends with a commit and a short note in section 14 (log).
+Dependencies: M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 ; M8 can start after M5;
+M9 last. M4 can start in parallel with M2 (code does not depend on the mapping,
+the mapping is a config file).
+
+
+3. M0 - ENVIRONMENT & REPO
+--------------------------------------------------------------------------------
+  - Python 3.11, PyTorch with CUDA on the work PC. Verify torch.cuda.is_available().
+  - requirements.txt: torch, numpy, pandas, scikit-learn, matplotlib, seaborn,
+    nltk (stopwords / tokenizer), gensim (Word2Vec + loading vectors), pyyaml,
+    tqdm, jupyter.
+  - Pre-trained embedding files are big (GloVe 6B ~820MB zip, Word2Vec
+    GoogleNews ~1.6GB) -> NOT committed. A script downloads them into
+    embeddings/ (git-ignored).
+  - Reproducibility: one set_seed(seed) helper (python, numpy, torch, cuda),
+    torch.backends.cudnn.deterministic = True for final runs.
+
+Proposed repo layout:
+  data/                     raw dataset, categories.md
+  data/splits/split.csv     frozen split (M3)
+  configs/
+    category_mapping.json   42 -> N mapping (M2)
+    base.yaml               default hyperparameters
+    experiments/*.yaml      one file per experiment
+  src/
+    data.py                 load json, clean, dedupe, apply mapping, split
+    preprocess.py           tokenization, vocab, encode/pad
+    embeddings.py           load GloVe / Word2Vec, build embedding matrix
+    models.py               RNNClassifier (cell_type = lstm | gru)
+    train.py                training loop, early stopping, checkpoints
+    evaluate.py             metrics, confusion matrix, plots
+    utils.py                seed, timing, logging
+  scripts/
+    download_embeddings.py
+    make_split.py
+    category_similarity.py
+    run_experiment.py       CLI entry point: --config / overrides
+  results/runs.csv          one row per run (config + metrics + runtime)
+  notebooks/part_a.ipynb    final submission notebook (imports src/)
+  report/                   report sources + PDF
+  design.txt                this file
+
+
+4. M1 - EDA + PREPROCESSING DECISIONS
+--------------------------------------------------------------------------------
+EDA (all of it goes into the notebook + main insights into the report):
+  - Articles per category (42 original, later per merged category).
+  - Articles per year per category (shows site-structure categories).
+  - Headline / description / combined length distributions.
+  - Most frequent words overall and per category (with and without stopwords),
+    top TF-IDF words per category.
+  - Vocabulary size, OOV rate against GloVe / Word2Vec vocab
+    (this directly feeds the embedding choice in M5).
+  - Duplicates and empty fields.
+
+Preprocessing decisions to make (and justify):
+  - Input text = headline + " . " + short_description
+    (description is empty in ~9% -> headline only for those rows).
+    Also test headline-only once in the pilot to see the gain.
+  - Drop exact duplicates (same headline+description) BEFORE splitting to
+    avoid leakage between train and test. Drop rows where both fields empty.
+  - Lowercase (GloVe is lowercase; Word2Vec GoogleNews is cased -> decide per
+    embedding).
+  - Tokenization: nltk word_tokenize or simple regex; keep it identical for
+    all models.
+  - Stopwords: compare keep vs. remove. With RNNs, keeping them is usually
+    better (order/context matters) -> treat as one experiment, not a default.
+  - Remove URLs, HTML entities, normalize quotes / unicode.
+  - Vocabulary: built ONLY from the train split, min_freq parameter,
+    <pad>=0 and <unk>=1.
+  - max_len: ~64 (from section 1), parameter.
+
+
+5. M2 - CATEGORY MAPPING (42 -> 6-8)
+--------------------------------------------------------------------------------
+Requirement: 6-8 broad categories, justified, as balanced as possible.
+Approach: data-driven similarity using course tools + manual review.
+
+Step A - obvious duplicates (merge first, no debate):
+  WORLDPOST + THE WORLDPOST
+  ARTS + ARTS & CULTURE + CULTURE & ARTS
+  PARENTING + PARENTS
+  STYLE + STYLE & BEAUTY
+  TASTE + FOOD & DRINK
+  GREEN + ENVIRONMENT
+
+Step B - similarity analysis (scripts/category_similarity.py):
+  1. Embedding centroids: for every category, average the pre-trained word
+     vectors (GloVe) of all its articles -> one vector per category.
+     Cosine similarity matrix 42x42 -> heatmap.
+  2. TF-IDF centroids: same idea with TF-IDF vectors (sparse, lexical view).
+  3. Hierarchical (agglomerative) clustering on the similarity matrix ->
+     dendrogram; cut at 6, 7 and 8 clusters.
+  4. Confusion-based check: train one quick model (e.g. TF-IDF + logistic
+     regression, minutes on CPU) on all 42 classes. Pairs that the model
+     confuses a lot are hard to separate -> good merge candidates.
+     (Matches what our LSTM/GRU will actually struggle with.)
+  5. Compare the 3 views; where they agree, merge. Where they disagree,
+     decide manually by meaning.
+
+Step C - balance check: target each merged class between ~8% and ~17%.
+  If one class is still dominant (POLITICS alone is 17%), handle it in
+  training (class weights / weighted sampler), and document it.
+
+Draft mapping (hypothesis to validate with step B; counts from the data):
+  1. POLITICS (35,602 - 17.0%)
+       POLITICS
+  2. WORLD & SOCIETY NEWS (25,084 - 12.0%)
+       WORLD NEWS, THE WORLDPOST, WORLDPOST, U.S. NEWS, CRIME, MEDIA,
+       WEIRD NEWS, IMPACT, GOOD NEWS
+  3. ENTERTAINMENT, ARTS & SPORTS (31,761 - 15.2%)
+       ENTERTAINMENT, COMEDY, SPORTS, ARTS, ARTS & CULTURE, CULTURE & ARTS
+  4. WELLNESS & HEALTH (26,040 - 12.4%)
+       WELLNESS, HEALTHY LIVING, FIFTY
+  5. FAMILY, RELATIONSHIPS & EDUCATION (21,983 - 10.5%)
+       PARENTING, PARENTS, WEDDINGS, DIVORCE, COLLEGE, EDUCATION
+  6. LIFESTYLE: STYLE, FOOD, TRAVEL & HOME (34,724 - 16.6%)
+       TRAVEL, STYLE & BEAUTY, STYLE, FOOD & DRINK, TASTE, HOME & LIVING
+  7. IDENTITY & VOICES (18,209 - 8.7%)
+       QUEER VOICES, BLACK VOICES, WOMEN, LATINO VOICES, RELIGION
+  8. BUSINESS, SCIENCE & TECH (16,124 - 7.7%)
+       BUSINESS, MONEY, TECH, SCIENCE, GREEN, ENVIRONMENT
+  Total = 209,527. Largest/smallest ratio ~2.2 (vs ~35 in the original).
+  Open questions for step B:
+    - IDENTITY & VOICES is defined by community, not topic - expect it to be
+      the hardest class; maybe split its members into topic classes instead.
+    - WEIRD NEWS / COMEDY / MEDIA may sit better with ENTERTAINMENT.
+    - IMPACT / GOOD NEWS / GREEN may sit better together.
+
+Output: configs/category_mapping.json + similarity heatmap + dendrogram +
+a short justification table (original -> merged -> reason) for the report.
+
+
+6. M3 - FIXED TRAIN / VALIDATION / TEST SPLIT
+--------------------------------------------------------------------------------
+  - 80% train / 10% validation / 10% test, seed = 42.
+  - Stratified by the ORIGINAL 42-category label (not the merged label).
+    Why: the split stays valid even if we change the mapping later, and
+    every merged class is automatically stratified too.
+  - Done once, after dedupe/cleaning, by scripts/make_split.py.
+    Saved as data/splits/split.csv (row_id, split) and COMMITTED.
+    All code reads this file; nobody re-splits.
+  - row_id = line number in the original JSON file (stable key).
+  - Test set is touched only for the final chosen models (end of M7).
+    All model selection is on validation.
+  - (Optional extra analysis) a temporal check: train on <=2020, test on
+    2021-2022, to see how much performance drops over time. Not the main split.
+
+
+7. M4 - CODE SKELETON
+--------------------------------------------------------------------------------
+Model (models.py): one class RNNClassifier(cell_type, ...):
+  Embedding(vocab, emb_dim, padding_idx=0, init from pre-trained, freeze flag)
+  -> Dropout
+  -> LSTM or GRU (hidden_size, num_layers, bidirectional, dropout between
+     layers), using pack_padded_sequence for variable lengths
+  -> pooling: last hidden state (default) | mean | max   (parameter)
+  -> Dropout -> Linear(hidden * directions, num_classes)
+Same code for LSTM and GRU -> fair comparison, only cell_type changes.
+
+Training (train.py):
+  - CrossEntropyLoss (optional class weights), Adam / AdamW,
+    optional LR scheduler (ReduceLROnPlateau), gradient clipping (1.0).
+  - Early stopping on validation macro-F1, patience parameter.
+  - Saves best checkpoint + appends one row to results/runs.csv.
+
+Evaluation (evaluate.py):
+  - Accuracy, macro-F1 (PRIMARY metric, because of imbalance),
+    per-class precision/recall/F1, confusion matrix, learning curves.
+
+CLI (run_experiment.py):
+  python scripts/run_experiment.py --config configs/base.yaml \
+      --cell_type gru --hidden_size 256 --lr 1e-3 --data_path data/...
+  Every hyperparameter is an argument; YAML holds defaults; CLI overrides.
+  The notebook calls the same functions with a config dict.
+
+Sanity baseline (not required, cheap, very useful):
+  TF-IDF + Logistic Regression on the same split -> a reference number to
+  know if the RNNs are "close to target" or broken.
+
+
+8. M5 - PILOT (first iteration)
+--------------------------------------------------------------------------------
+Purpose: run the full pipeline end-to-end once, find bugs, get first numbers,
+choose the embedding.
+
+Pilot config (both LSTM and GRU, same everything else):
+  text = headline + description, lowercase, keep stopwords, max_len = 64
+  bidirectional = True, num_layers = 1, hidden_size = 128
+  dropout = 0.3, batch_size = 256, Adam lr = 1e-3, epochs <= 10,
+  early stopping patience = 2, embeddings frozen
+
+Embedding candidates (one run each, per network):
+  - GloVe 6B 100d   (fast, small)
+  - GloVe 6B 300d
+  - Word2Vec GoogleNews 300d
+  -> also record OOV rate for each. Pick ONE embedding per network for M7
+     (the assignment needs one embedding method per network; we can use the
+     same for both to keep the LSTM vs GRU comparison clean).
+
+Target (our own, provisional - the course says 100% is not required):
+  validation macro-F1 >= 0.70 and accuracy >= 0.75 on the 8 merged classes.
+  Re-check after the TF-IDF baseline: the RNN should beat the baseline.
+  If the pilot is far below: check the pipeline first (labels, padding,
+  vocab/embedding alignment, OOV), then the mapping.
+
+Pilot exit criteria:
+  [ ] pipeline runs end-to-end from CLI and from the notebook
+  [ ] results/runs.csv filled for all pilot runs
+  [ ] embedding chosen + reason written in the log
+  [ ] distance to target known
+
+
+9. M6 - RUNTIME MEASUREMENT -> EXPERIMENT PLAN
+--------------------------------------------------------------------------------
+With the chosen embedding, measure on the work-PC GPU:
+  - seconds per epoch (train) and per validation pass
+  - epochs until early stop
+  - GPU memory peak (torch.cuda.max_memory_allocated)
+  for: LSTM vs GRU, hidden 128 vs 256, 1 vs 2 layers, batch 128 vs 512.
+
+Budget formula:
+  total time = sum over runs of (avg epochs * sec/epoch)
+  Decide how many runs fit in the time we have, then pick the design:
+    - one-factor-at-a-time around the best pilot config (default), or
+    - small grid on the 2-3 most important parameters if time allows.
+  Use num_workers / pin_memory, and precompute token ids once (cache to disk)
+  so epochs are GPU-bound.
+
+
+10. M7 - HYPERPARAMETER EXPERIMENTS
+--------------------------------------------------------------------------------
+Each experiment changes one thing vs. the base config and runs for BOTH LSTM
+and GRU (same seed). Ideally 2-3 seeds for the final best configs to show
+variance.
+
+  Parameter            Values to try
+  -------------------  ---------------------------------
+  hidden_size          64, 128, 256, 512
+  num_layers           1, 2, 3
+  bidirectional        False, True
+  dropout              0.0, 0.3, 0.5
+  learning_rate        1e-2, 1e-3, 3e-4
+  batch_size           64, 256, 512
+  embedding trainable  frozen, fine-tuned
+  max_len              32, 64, 128
+  pooling              last, mean, max
+  stopwords            keep, remove
+  class weights        off, on
+  input text           headline only, headline + description
+
+Report outputs: one results table per network, plots of val macro-F1 vs each
+parameter (LSTM and GRU on the same plot), learning curves of the best models,
+confusion matrix of the best model on TEST, runtime per epoch LSTM vs GRU.
+
+
+11. M8 - BONUS: OUR OWN EMBEDDINGS
+--------------------------------------------------------------------------------
+  - Train Word2Vec (gensim, skip-gram and/or CBOW) on the TRAIN split text only.
+    Same dimension as the chosen pre-trained embedding.
+  - Plug into the best LSTM and GRU configs, compare val/test macro-F1.
+  - Analyse: OOV rate, nearest neighbours of domain words
+    (e.g. "trump", "covid", "oscar") in ours vs. pre-trained, and explain
+    the difference (domain vocabulary vs. general coverage, corpus size).
+
+
+12. M9 - SUBMISSION
+--------------------------------------------------------------------------------
+  - notebooks/part_a.ipynb: imports src/, runs top-to-bottom with a
+    "quick mode" flag (small configs) so it runs in reasonable time;
+    full results loaded from results/runs.csv.
+  - Restart kernel + Run All -> must pass with no errors.
+  - report PDF <= 4 pages.
+  - ZIP: notebook + src + configs + requirements + report PDF
+    (no dataset/embeddings unless the course asks for them).
+
+
+13. RISKS
+--------------------------------------------------------------------------------
+  - Mapping changes late -> split stratified on original labels, mapping is a
+    config file; only retraining needed.
+  - Leakage via duplicates -> dedupe before split.
+  - Imbalance -> macro-F1 as main metric, class weights option.
+  - Large embedding files -> download script, git-ignored.
+  - Notebook too slow to run top-to-bottom -> quick mode + cached results.
+  - GPU only on the work PC -> everything in the repo, pull/push between PCs.
+
+
+14. LOG / DECISIONS (fill as we go)
+--------------------------------------------------------------------------------
+  2026-12-08  Repo created, dataset + references added. Design v0.1.

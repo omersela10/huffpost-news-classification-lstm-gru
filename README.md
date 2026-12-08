@@ -1,4 +1,4 @@
-# NLP Course Project
+# HuffPost News Classification - LSTM & GRU (NLP course project)
 
 University NLP course project: classifying HuffPost news articles into 6-8 merged categories with LSTM and GRU models (PyTorch).
 
