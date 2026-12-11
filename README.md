@@ -16,7 +16,15 @@ df = pd.read_json("data/news_category_dataset.json", lines=True)
 
 ## Setup (M0)
 
-Tested on Ubuntu, Python 3.12, NVIDIA RTX 5060 (CUDA 12.8).
+Tested on:
+- Ubuntu, Python 3.12, NVIDIA RTX 5060 (CUDA 12.8)
+- Windows 11, Python 3.12, CPU only (no NVIDIA GPU): environment check, tests
+  and `notebooks/01_eda.ipynb` run with no errors
+
+Disk: the embeddings are a ~2.6 GB download and ~5.9 GB extracted; keeping both
+needs ~8.5 GB (use `--delete-archives`, see step 4, to keep only ~5.9 GB).
+
+### Linux / macOS
 
 ```bash
 python3 -m venv .venv
@@ -29,17 +37,46 @@ pip install torch --index-url https://download.pytorch.org/whl/cu128
 
 # 2. Everything else
 pip install -r requirements.txt
-#    (exact versions we tested with: requirements-lock.txt)
+#    (exact versions we tested with on Linux: requirements-lock.txt)
 
 # 3. NLTK data (tokenizer + stopwords)
 python -m nltk.downloader punkt_tab stopwords
 
-# 4. Pre-trained embeddings into embeddings/ (git-ignored, ~2.4 GB download)
-python scripts/download_embeddings.py --names glove-6b word2vec-google-news
+# 4. Pre-trained embeddings into embeddings/ (git-ignored, ~2.6 GB download)
+#    --delete-archives removes the .zip / .gz after extracting (frees ~2.6 GB)
+python scripts/download_embeddings.py --names glove-6b word2vec-google-news --delete-archives
 
 # 5. Check everything: packages, GPU (LSTM + GRU train step), dataset, NLTK, embeddings
 python scripts/check_env.py
 ```
+
+### Windows (PowerShell)
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+#  If activation is blocked ("running scripts is disabled"), run once:
+#    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+python -m pip install --upgrade pip
+
+# 1. PyTorch - NVIDIA GPU (needs a recent NVIDIA driver for CUDA 12.8):
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+#    No NVIDIA GPU: CPU build instead (smaller download)
+#    pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# 2-5. Same as Linux
+pip install -r requirements.txt
+python -m nltk.downloader punkt_tab stopwords
+python scripts/download_embeddings.py --names glove-6b word2vec-google-news --delete-archives
+python scripts/check_env.py
+```
+
+Windows notes:
+- Use `requirements.txt`, **not** `requirements-lock.txt`. The lock file was saved
+  on Linux: it pins Linux-only packages (`triton`, `nvidia-*-cu12`) and
+  `torch==2.11.0+cu128`, so `pip install -r requirements-lock.txt` fails on Windows.
+- If `check_env.py` says `no GPU` on a PC that has an NVIDIA card, update the
+  NVIDIA driver, then re-install torch from the `cu128` index.
 
 ## Tests
 

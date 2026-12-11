@@ -1,3 +1,5 @@
+# LINUX ONLY (Ubuntu, Python 3.12, torch 2.11.0+cu128) - exact versions from pip freeze.
+# Pins Linux-only packages (triton, nvidia-*-cu12): on Windows use requirements.txt instead.
 anyio==4.16.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
