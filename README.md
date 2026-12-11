@@ -111,8 +111,10 @@ there is one, otherwise the CPU.
 - `notebooks/04_pilot.ipynb`: the first GRU and LSTM runs, and the choice of embedding.
 - `notebooks/05_runtime.ipynb`: how long a run takes for each setting, and the experiment plan
   with its cost.
+- `notebooks/06_gru_experiments.ipynb`: the GRU hyperparameter experiments, one setting at a
+  time from the base run (the plan is in `src/sweep.py`).
 
-Both load the saved results by default (seconds, any PC). `QUICK = True` trains a small
+All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.
 
 ## Tests
