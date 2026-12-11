@@ -144,7 +144,13 @@ Proposed repo layout:
     run_experiment.py       CLI entry point: --config / overrides
   results/runs_gru.csv      one row per GRU run (config + metrics + runtime)
   results/runs_lstm.csv     one row per LSTM run (same columns)
+  results/figures/gru/      per-run plots of GRU runs
+  results/figures/lstm/     per-run plots of LSTM runs
+  results/figures/compare/  LSTM vs GRU plots (for the report)
+  checkpoints/gru/          GRU checkpoints (git-ignored)
+  checkpoints/lstm/         LSTM checkpoints (git-ignored)
   notebooks/part_a.ipynb    final submission notebook (imports src/)
+  notebooks/scratch/        personal notebooks: <name>_<topic>.ipynb
   report/                   report sources + PDF
   design.txt                this file
 
@@ -409,10 +415,31 @@ Git rules:
   - Frozen shared files (data/splits/split.csv, configs/base.yaml,
     configs/category_mapping.json) change only after telling the team -
     otherwise LSTM and GRU results stop being comparable.
-  - One results file per network (results/runs_gru.csv,
-    results/runs_lstm.csv) to avoid merge conflicts on a shared CSV.
-  - The notebook has one owner at a time (.ipynb files merge badly);
-    shared code lives in src/.
+  - The final notebook has one owner at a time (.ipynb files merge badly);
+    shared code lives in src/. Experiments go in notebooks/scratch/.
+
+Split by network (outputs - each person writes only their own):
+  - Results    : results/runs_gru.csv, results/runs_lstm.csv (same columns)
+  - Plots      : results/figures/gru/, results/figures/lstm/;
+                 combined plots in results/figures/compare/
+  - Checkpoints: checkpoints/gru/, checkpoints/lstm/ (no overwrites when
+                 both train on the work PC)
+  - Run IDs    : start with the network, e.g. gru_h256_l2_s42 - unique
+                 across both CSVs, readable without opening the row
+  - Branches   : exp/gru, exp/lstm
+
+Shared (inputs - must be identical, or the comparison is not fair):
+  - Code in src/: one RNNClassifier, network chosen by --cell_type.
+    Changes go to main through a PR so both networks get them.
+  - configs/base.yaml and ONE list of experiment configs; the network is
+    passed on the command line, not duplicated per network.
+  - Data: split.csv, category_mapping.json, vocabulary / token-id cache,
+    the chosen pre-trained embedding.
+  - Seed list for final runs (e.g. 42, 43, 44).
+
+GPU time: if the work PC has one GPU, two sweeps at once slow each other
+down -> agree on a schedule (or one GPU each). The M6 runtime numbers say
+how long each sweep needs.
 
 Open question - work split. Proposal to discuss:
   - Foundation (M0-M4) split by area: models/train/CLI, data/preprocess/
@@ -429,3 +456,5 @@ Open question - work split. Proposal to discuss:
               embeddings/ git-ignored, requirements.txt added.
               Decision: results split per network (runs_gru.csv /
               runs_lstm.csv, same columns).
+              Also per network: figures, checkpoints, run IDs, branches.
+              Shared: src/, configs, data/split/mapping, seeds.
