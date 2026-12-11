@@ -84,10 +84,13 @@ def extract(archive: Path, kind: str, out_dir: Path) -> None:
     if kind == "zip":
         with zipfile.ZipFile(archive) as zf:
             for member in zf.namelist():
-                if not (out_dir / member).exists():
+                # Only the file name: a member like "../x" can never be written
+                # outside out_dir (zf.extract did this sanitizing for us before).
+                target = out_dir / Path(member).name
+                if not member.endswith("/") and not target.exists():
                     print(f"extracting {member}")
                     with zf.open(member) as src:
-                        _write_atomic(src, out_dir / member)
+                        _write_atomic(src, target)
     elif kind == "gz":
         target = out_dir / archive.name.removesuffix(".gz")
         if not target.exists():

@@ -60,3 +60,14 @@ def test_leftover_part_file_is_not_treated_as_extracted(monkeypatch, out):
     (out / "GoogleNews-vectors-negative300.bin.part").write_bytes(b"half")
     run(monkeypatch, out, "--delete-archives")
     assert (out / "GoogleNews-vectors-negative300.bin").read_bytes() == b"fake word2vec"
+
+
+def test_zip_member_cannot_escape_the_output_folder(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    with zipfile.ZipFile(tmp_path / "evil.zip", "w") as zf:
+        zf.writestr("../outside.txt", "x")
+        zf.writestr("folder/", "")                 # directory entry: skipped
+    dl.extract(tmp_path / "evil.zip", "zip", out)
+    assert not (tmp_path / "outside.txt").exists()
+    assert (out / "outside.txt").read_text() == "x"
