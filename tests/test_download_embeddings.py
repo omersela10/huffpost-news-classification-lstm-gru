@@ -18,7 +18,7 @@ GLOVE_FILES = [f"glove.6B.{d}d.txt" for d in (50, 100, 200, 300)]
 
 @pytest.fixture
 def out(tmp_path, monkeypatch):
-    """A folder that already holds both archives; downloading is forbidden."""
+    """A folder that already holds both archives. Downloading is forbidden."""
     with zipfile.ZipFile(tmp_path / "glove.6B.zip", "w") as zf:
         for name in GLOVE_FILES:
             zf.writestr(name, "the 0.1 0.2\n")

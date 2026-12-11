@@ -6,6 +6,7 @@ the EDA code changes, a failing test shows which reported number is no longer tr
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from src import eda
@@ -72,3 +73,22 @@ def test_merged_classes_balance(df):
     assert share.max() == pytest.approx(17.0, abs=0.05)   # POLITICS
     assert share.min() == pytest.approx(8.7, abs=0.05)    # IDENTITY & VOICES
     assert share.max() / share.min() < 2
+
+
+def test_committed_split_file(df):
+    from src.data import attach_split, clean_dataset, load_split, split_dataset
+    root = Path(__file__).resolve().parents[1]
+    saved = load_split(root / "data" / "splits" / "split.csv")
+    clean = clean_dataset(df)
+    fresh = split_dataset(clean)                       # defaults = the committed split
+    assert saved.row_id.tolist() == fresh.row_id.tolist()
+    assert saved.split.tolist() == fresh.split.tolist()  # reproducible from the script
+    s = attach_split(clean, saved)
+    share = s.split.value_counts(normalize=True)
+    assert share["train"] == pytest.approx(0.8, abs=0.005)
+    assert share["val"] == pytest.approx(0.1, abs=0.005)
+    assert share["test"] == pytest.approx(0.1, abs=0.005)
+    key = s.headline.str.strip().str.lower()
+    assert s.groupby(key).split.nunique().max() == 1    # no headline in two parts
+    by_cat = pd.crosstab(s.category, s.split, normalize="index")
+    assert (by_cat["train"] - 0.8).abs().max() < 0.03   # every category ~80% in train

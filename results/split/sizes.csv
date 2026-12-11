@@ -1,0 +1,4 @@
+split,articles,%
+train,167196,79.98
+val,20862,9.98
+test,20979,10.04

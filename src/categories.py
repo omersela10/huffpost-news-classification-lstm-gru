@@ -52,7 +52,7 @@ def glove_centroid_similarity(df: pd.DataFrame, vectors: dict, col: str) -> pd.D
     """Cosine similarity of per-category average GloVe vectors.
 
     Each article -> mean vector of its content words (stopwords and tokens
-    without letters removed, otherwise every centroid looks alike); each
+    without letters removed, otherwise every centroid looks alike), and each
     category -> mean of its article vectors.
     """
     stop = _stopword_set()
@@ -151,7 +151,7 @@ def combined_similarity(views: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def cluster(sim: pd.DataFrame, k: int, method: str = "average") -> pd.Series:
-    """Agglomerative clustering on distance = 1 - similarity; k clusters."""
+    """Agglomerative clustering on distance = 1 - similarity, into k clusters."""
     labels = fcluster(_linkage(sim, method), t=k, criterion="maxclust")
     return pd.Series(labels, index=sim.index, name=f"k={k}")
 

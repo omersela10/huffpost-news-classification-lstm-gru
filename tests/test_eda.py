@@ -51,7 +51,7 @@ def test_quality_report(small_df):
     assert q["duplicate link (extra copies)"] == 1
     # pairs: (A b|c d) x2, (E f|) x2, (|) x2 -> 3 extra copies
     assert q["duplicate headline+description (extra copies)"] == 3
-    # only "E f" is a real article with 2 labels; the empty rows do not count
+    # only "E f" is a real article with 2 labels. The empty rows do not count
     assert q["duplicate articles with DIFFERENT categories (groups)"] == 1
 
 
@@ -67,7 +67,7 @@ def test_noise_report():
 
 def test_add_tokens_and_length_stats(small_df):
     df = eda.add_tokens(small_df)
-    # "A b . c d" -> 5 tokens; "E f" -> 2; "" -> 0; "G . h" -> 3
+    # "A b . c d" -> 5 tokens, "E f" -> 2, "" -> 0, "G . h" -> 3
     assert df.len_text.tolist() == [5, 5, 2, 2, 0, 0, 3]
     assert df.len_headline.tolist() == [2, 2, 2, 2, 0, 0, 1]
     stats = eda.length_stats(df)
