@@ -15,3 +15,6 @@ wandb/
 # scripts/download_embeddings.py, never committed
 embeddings/
 .pytest_cache/
+
+# Tokenized-text cache, made on the first training run (checkpoints/ is ignored above)
+data/cache/

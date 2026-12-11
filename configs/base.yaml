@@ -1,0 +1,57 @@
+# Default settings for one training run. Every key can be changed on the command
+# line (python scripts/run_experiment.py --cell_type lstm --hidden_size 256) or
+# from the notebook (train(load_config(overrides={...}))).
+
+# --- data -------------------------------------------------------------------
+data_path: data/news_category_dataset.json
+split_path: data/splits/split.csv
+mapping_path: configs/category_mapping.json
+cache_dir: data/cache            # tokenized text, made on the first run (git-ignored)
+use_description: true            # headline + description (false = headline only)
+lowercase: true                  # GloVe is lowercase
+remove_stopwords: false
+min_freq: 2                      # vocabulary: words seen at least twice in train
+max_len: 64                      # longer texts are cut (95% of texts fit)
+
+# --- embeddings ---------------------------------------------------------------
+# glove-6b-50d | glove-6b-100d | glove-6b-200d | glove-6b-300d |
+# word2vec-google-news | random
+embedding: glove-6b-100d
+embeddings_dir: embeddings
+embedding_dim: 100               # only used with embedding: random
+freeze_embeddings: true
+
+# --- model --------------------------------------------------------------------
+cell_type: gru                   # gru | lstm
+hidden_size: 128
+num_layers: 1
+bidirectional: true
+dropout: 0.3
+pooling: last                    # last | mean | max
+
+# --- training -----------------------------------------------------------------
+optimizer: adam                  # adam | adamw
+lr: 0.001
+weight_decay: 0.0
+batch_size: 256
+max_epochs: 10
+patience: 2                      # early stopping on validation macro-F1
+lr_scheduler: none               # none | plateau (lower the lr when val macro-F1 stalls)
+lr_factor: 0.5                   # plateau: new lr = lr * lr_factor
+lr_patience: 1                   # plateau: epochs without gain before lowering
+grad_clip: 1.0
+class_weights: false
+seed: 42
+device: auto                     # auto = NVIDIA GPU if there is one, else CPU | cpu | cuda | mps
+num_workers: 0
+
+# --- quick mode (about a minute on a CPU) ----------------------------------------
+quick: false
+quick_fraction: 0.05             # share of every part (stratified)
+quick_epochs: 2
+
+# --- output -------------------------------------------------------------------
+results_dir: results             # runs_gru.csv / runs_lstm.csv and history/
+checkpoint_dir: checkpoints      # best model per run (git-ignored)
+run_name: null                   # default: <cell_type>_<date>_<time>
+evaluate_test: false             # true only for the final chosen models
