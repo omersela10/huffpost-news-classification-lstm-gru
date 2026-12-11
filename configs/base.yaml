@@ -19,7 +19,8 @@ max_len: 64                      # longer texts are cut (95% of texts fit)
 embedding: glove-6b-100d
 embeddings_dir: embeddings
 embedding_dim: 100               # only used with embedding: random
-freeze_embeddings: true
+freeze_embeddings: true          # pre-trained vectors stay fixed
+train_oov: true                  # with freeze: words without a pre-trained vector still learn
 
 # --- model --------------------------------------------------------------------
 cell_type: gru                   # gru | lstm

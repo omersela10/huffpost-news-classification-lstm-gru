@@ -80,11 +80,11 @@ def load_vectors(name: str, embeddings_dir: str | Path, words: set[str]) -> dict
 
 
 def build_embedding_matrix(itos: list[str], vectors: dict[str, np.ndarray], dim: int,
-                           seed: int = 42, pad_id: int = 0) -> tuple[np.ndarray, float]:
+                           seed: int = 42, pad_id: int = 0) -> tuple[np.ndarray, float, np.ndarray]:
     """Row i = vector of itos[i]. Words without a vector get a random one with the
     same scale as the found vectors, and the padding row is zero.
-    Returns the matrix and the share of vocabulary words (not counting <pad> and
-    <unk>) that have a vector."""
+    Returns the matrix, the share of vocabulary words (not counting <pad> and <unk>)
+    that have a vector, and a mask of the rows that hold a pre-trained vector."""
     rng = np.random.default_rng(seed)
     found = {}
     for i, word in enumerate(itos):
@@ -101,4 +101,6 @@ def build_embedding_matrix(itos: list[str], vectors: dict[str, np.ndarray], dim:
         matrix[i] = vec
     matrix[pad_id] = 0.0
     words = [i for i, w in enumerate(itos) if i != pad_id and w != "<unk>"]
-    return matrix, sum(i in found for i in words) / max(1, len(words))
+    pretrained = np.zeros(len(itos), dtype=bool)
+    pretrained[list(found)] = True
+    return matrix, sum(i in found for i in words) / max(1, len(words)), pretrained
