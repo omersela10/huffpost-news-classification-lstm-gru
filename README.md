@@ -103,9 +103,17 @@ python scripts/run_experiment.py --quick true                       # small samp
 ```
 
 Each run adds one row to `results/runs_gru.csv` or `results/runs_lstm.csv` (settings,
-validation scores, time), saves its learning curve in `results/history/` and its best
-model in `checkpoints/`. The test part is scored only with `--evaluate_test true`, for the
-final chosen models. A GPU is used when there is one, otherwise the CPU.
+validation scores, time per epoch and per validation pass, peak GPU memory), saves its
+learning curve in `results/history/` and its best model in `checkpoints/`. The test part is
+scored only with `--evaluate_test true`, for the final chosen models. A GPU is used when
+there is one, otherwise the CPU.
+
+- `notebooks/04_pilot.ipynb`: the first GRU and LSTM runs, and the choice of embedding.
+- `notebooks/05_runtime.ipynb`: how long a run takes for each setting, and the experiment plan
+  with its cost.
+
+Both load the saved results by default (seconds, any PC). `QUICK = True` trains a small
+version in about a minute, and `RETRAIN = True` trains everything again.
 
 ## Tests
 

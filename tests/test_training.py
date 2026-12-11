@@ -12,7 +12,8 @@ from src.config import load_config
 from src.dataset import collate, prepare_data, quick_sample, tokenize_rows
 from src.embeddings import build_embedding_matrix
 from src.evaluate import confusion_table, per_class_report, plot_confusion, plot_history
-from src.train import RUN_COLUMNS, append_run, class_weight_tensor, train
+from src.train import (ADDED_COLUMNS, RUN_COLUMNS, append_run, check_runs_file,
+                       class_weight_tensor, train, upgrade_runs_file)
 from src.embeddings import load_word2vec, load_glove
 
 WORDS = {"A": "senate vote election law", "B": "recipe cake dinner oven", "C": "movie actor film star"}
@@ -113,7 +114,8 @@ def test_train_end_to_end(project, tmp_path):
 def test_train_is_reproducible_and_logs_both_networks(project, tmp_path):
     a = train({**project, "cell_type": "lstm", "evaluate_test": True, "run_name": "a"}, verbose=False)
     b = train({**project, "cell_type": "lstm", "evaluate_test": True, "run_name": "b"}, verbose=False)
-    assert a["history"].drop(columns="seconds").equals(b["history"].drop(columns="seconds"))
+    timing = ["seconds", "train_seconds", "val_seconds"]
+    assert a["history"].drop(columns=timing).equals(b["history"].drop(columns=timing))
     runs = pd.read_csv(tmp_path / "results" / "runs_lstm.csv")
     assert len(runs) == 2 and runs.test_macro_f1.notna().all()
     assert not (tmp_path / "results" / "runs_gru.csv").exists()
@@ -291,3 +293,71 @@ def test_adamw_weight_decay_keeps_pretrained_rows(project, monkeypatch):
     w, vocab = out["model"].embedding.weight.detach().cpu(), out["data"].vocab
     assert (w[vocab.stoi["senate"]] == 1).all() and (w[vocab.stoi["recipe"]] == 2).all()
     assert (w[0] == 0).all()
+
+
+def test_runtime_is_logged(project, tmp_path):
+    out = train({**project, "run_name": "timed"}, verbose=False)
+    h = out["history"]
+    assert {"train_seconds", "val_seconds"} <= set(h.columns)
+    assert (h.train_seconds > 0).all() and (h.val_seconds > 0).all()
+    assert (h.train_seconds + h.val_seconds <= h.seconds + 1e-6).all()
+    runs = pd.read_csv(tmp_path / "results" / "runs_gru.csv")
+    assert runs.val_seconds_per_epoch[0] >= 0                       # rounded, tiny data
+    assert pd.isna(runs.gpu_memory_mb[0])                          # CPU run: no GPU memory
+
+
+def test_old_runs_file_is_upgraded_and_keeps_its_values(project, tmp_path):
+    old = tmp_path / "results" / "runs_gru.csv"
+    old.parent.mkdir(parents=True)
+    old_columns = RUN_COLUMNS[:-len(ADDED_COLUMNS)]
+    values = [str(i) + ".50" for i in range(len(old_columns))]
+    old.write_text(",".join(old_columns) + "\n" + ",".join(values) + "\n")
+    assert upgrade_runs_file(old)
+    rows = old.read_text().splitlines()
+    assert rows[0].split(",") == RUN_COLUMNS
+    assert rows[1] == ",".join(values) + "," * len(ADDED_COLUMNS)     # same text, empty new cells
+    assert not upgrade_runs_file(old)                               # once is enough
+    check_runs_file(old)
+    train({**project, "run_name": "after_upgrade"}, verbose=False)    # new rows append fine
+    runs = pd.read_csv(old)
+    assert len(runs) == 2 and runs.run_name.tolist() == ["0.50", "after_upgrade"]
+
+
+def test_other_runs_files_are_not_upgraded(tmp_path):
+    f = tmp_path / "runs_gru.csv"
+    f.write_text("run_name,something_else\nx,1\n")
+    assert not upgrade_runs_file(f)
+    with pytest.raises(ValueError):
+        check_runs_file(f)
+    assert f.read_text() == "run_name,something_else\nx,1\n"
+
+
+def test_runtime_columns_are_not_settings(project, tmp_path):
+    from src.experiments import changed_settings, run_or_load
+    cfg = {**project, "run_name": "load_me"}
+    run_or_load(cfg, verbose=False)
+    row = pd.read_csv(tmp_path / "results" / "runs_gru.csv").iloc[-1].copy()
+    row["val_seconds_per_epoch"], row["gpu_memory_mb"] = 99.0, 1234
+    assert changed_settings(cfg, row) == []
+
+
+def test_upgrade_drops_blank_lines_and_leaves_no_temp_file(tmp_path):
+    f = tmp_path / "runs_gru.csv"
+    old_columns = RUN_COLUMNS[:-len(ADDED_COLUMNS)]
+    f.write_text(",".join(old_columns) + "\r\n" + ",".join(["x"] * len(old_columns)) + "\r\n\r\n")
+    assert upgrade_runs_file(f)
+    runs = pd.read_csv(f)
+    assert list(runs.columns) == RUN_COLUMNS and len(runs) == 1 and runs.run_name[0] == "x"
+    assert [p.name for p in tmp_path.iterdir()] == ["runs_gru.csv"]
+
+
+def test_forget_keeps_the_other_rows_as_written(project, tmp_path):
+    from src.experiments import forget, run_or_load
+    for name in ("keep", "drop"):
+        run_or_load({**project, "run_name": name}, verbose=False)
+    runs_file = tmp_path / "results" / "runs_gru.csv"
+    before = runs_file.read_text().splitlines()
+    forget({**project, "run_name": "drop"})
+    after = runs_file.read_text().splitlines()
+    assert after == [line for line in before if not line.startswith("drop,")]
+    assert len(after) == 2

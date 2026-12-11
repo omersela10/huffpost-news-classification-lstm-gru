@@ -6,17 +6,20 @@ notebook shows the saved results on any PC in seconds. Training happens only for
 for runs that were interrupted before all their files were written, or with retrain=True.
 """
 
+import csv
+
 import pandas as pd
 
 from src.dataset import resolve
 from src.evaluate import confusion_table, per_class_report, predict
-from src.train import RUN_COLUMNS, make_loaders, train
+from src.train import RUN_COLUMNS, make_loaders, train, write_rows_safely
 
 # Logged columns that are results, or that the run sets itself, not settings to compare.
 NOT_SETTINGS = {"run_name", "timestamp", "vocab_size", "embedding_coverage", "trainable_params",
                 "epochs_run", "best_epoch", "val_macro_f1", "val_accuracy", "test_macro_f1",
                 "test_accuracy", "train_seconds", "seconds_per_epoch", "device",
-                "freeze_embeddings", "train_oov", "embedding_dim"}
+                "freeze_embeddings", "train_oov", "embedding_dim",
+                "val_seconds_per_epoch", "gpu_memory_mb"}
 
 
 def _files(cfg: dict) -> dict:
@@ -82,9 +85,13 @@ def forget(cfg: dict) -> None:
     """Remove a saved run (its row, history and tables) before training it again."""
     runs_file = resolve(cfg["results_dir"]) / f"runs_{cfg['cell_type']}.csv"
     if runs_file.exists():
-        runs = pd.read_csv(runs_file)
-        if (runs.run_name == cfg["run_name"]).any():
-            runs[runs.run_name != cfg["run_name"]].to_csv(runs_file, index=False, lineterminator="\n")
+        # plain text rows, so the other runs keep their values exactly as written
+        with open(runs_file, newline="", encoding="utf-8") as f:
+            rows = [r for r in csv.reader(f) if r]
+        name = rows[0].index("run_name")
+        keep = [rows[0]] + [r for r in rows[1:] if r[name] != cfg["run_name"]]
+        if len(keep) < len(rows):
+            write_rows_safely(runs_file, keep)
     for path in _files(cfg).values():
         path.unlink(missing_ok=True)
 
