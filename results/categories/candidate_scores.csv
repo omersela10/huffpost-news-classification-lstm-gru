@@ -1,0 +1,6 @@
+,classes,largest %,smallest %,largest / smallest,baseline macro-F1,baseline accuracy,worst class
+draft,8,17.0,7.7,2.22,0.719,0.742,IDENTITY & VOICES (0.59)
+v1,8,17.0,8.7,1.97,0.72,0.742,IDENTITY & VOICES (0.59)
+v2,8,17.2,8.7,1.98,0.72,0.743,IDENTITY & VOICES (0.59)
+v3,8,18.4,8.6,2.15,0.723,0.749,IDENTITY & VOICES (0.59)
+v4,7,22.9,8.7,2.63,0.735,0.756,"BUSINESS, SCIENCE, TECH & EDUCATION (0.62)"

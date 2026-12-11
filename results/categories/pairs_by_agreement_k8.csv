@@ -1,0 +1,281 @@
+category A,category B,views agreeing,which views
+ARTS & CULTURE,FOOD & DRINK,3,"meaning, vocabulary, confusion"
+COLLEGE,EDUCATION,3,"meaning, vocabulary, confusion"
+COMEDY,ENTERTAINMENT,3,"meaning, vocabulary, confusion"
+CRIME,U.S. NEWS,3,"meaning, vocabulary, confusion"
+DIVORCE,WEDDINGS,3,"meaning, vocabulary, confusion"
+ENVIRONMENT,SCIENCE,3,"meaning, vocabulary, confusion"
+FIFTY,HEALTHY LIVING,3,"meaning, vocabulary, confusion"
+FIFTY,PARENTING,3,"meaning, vocabulary, confusion"
+FIFTY,WELLNESS,3,"meaning, vocabulary, confusion"
+GOOD NEWS,WEIRD NEWS,3,"meaning, vocabulary, confusion"
+HEALTHY LIVING,PARENTING,3,"meaning, vocabulary, confusion"
+HEALTHY LIVING,WELLNESS,3,"meaning, vocabulary, confusion"
+HOME & LIVING,STYLE & BEAUTY,3,"meaning, vocabulary, confusion"
+MEDIA,POLITICS,3,"meaning, vocabulary, confusion"
+MONEY,TECH,3,"meaning, vocabulary, confusion"
+PARENTING,WELLNESS,3,"meaning, vocabulary, confusion"
+WORLD NEWS,WORLDPOST,3,"meaning, vocabulary, confusion"
+ARTS & CULTURE,COMEDY,2,"meaning, vocabulary"
+ARTS & CULTURE,ENTERTAINMENT,2,"meaning, vocabulary"
+ARTS & CULTURE,GOOD NEWS,2,"meaning, confusion"
+ARTS & CULTURE,HOME & LIVING,2,"meaning, vocabulary"
+ARTS & CULTURE,STYLE & BEAUTY,2,"meaning, vocabulary"
+ARTS & CULTURE,TRAVEL,2,"vocabulary, confusion"
+ARTS & CULTURE,WEIRD NEWS,2,"meaning, confusion"
+BLACK VOICES,COMEDY,2,"vocabulary, confusion"
+BLACK VOICES,ENTERTAINMENT,2,"vocabulary, confusion"
+BLACK VOICES,LATINO VOICES,2,"meaning, confusion"
+BLACK VOICES,MEDIA,2,"vocabulary, confusion"
+BLACK VOICES,POLITICS,2,"vocabulary, confusion"
+BLACK VOICES,QUEER VOICES,2,"meaning, vocabulary"
+BLACK VOICES,WOMEN,2,"meaning, vocabulary"
+BUSINESS,IMPACT,2,"meaning, vocabulary"
+BUSINESS,MONEY,2,"meaning, confusion"
+BUSINESS,TECH,2,"meaning, confusion"
+COLLEGE,IMPACT,2,"meaning, confusion"
+COLLEGE,MONEY,2,"meaning, vocabulary"
+COLLEGE,TECH,2,"meaning, vocabulary"
+COMEDY,FOOD & DRINK,2,"meaning, vocabulary"
+COMEDY,HOME & LIVING,2,"meaning, vocabulary"
+COMEDY,MEDIA,2,"vocabulary, confusion"
+COMEDY,POLITICS,2,"vocabulary, confusion"
+COMEDY,STYLE & BEAUTY,2,"meaning, vocabulary"
+CRIME,MEDIA,2,"meaning, confusion"
+CRIME,POLITICS,2,"meaning, confusion"
+CRIME,WORLD NEWS,2,"meaning, confusion"
+CRIME,WORLDPOST,2,"meaning, confusion"
+DIVORCE,FIFTY,2,"meaning, vocabulary"
+DIVORCE,HEALTHY LIVING,2,"meaning, vocabulary"
+DIVORCE,PARENTING,2,"meaning, vocabulary"
+DIVORCE,WELLNESS,2,"meaning, vocabulary"
+EDUCATION,IMPACT,2,"meaning, confusion"
+EDUCATION,MONEY,2,"meaning, vocabulary"
+EDUCATION,TECH,2,"meaning, vocabulary"
+ENTERTAINMENT,FOOD & DRINK,2,"meaning, vocabulary"
+ENTERTAINMENT,HOME & LIVING,2,"meaning, vocabulary"
+ENTERTAINMENT,MEDIA,2,"vocabulary, confusion"
+ENTERTAINMENT,POLITICS,2,"vocabulary, confusion"
+ENTERTAINMENT,STYLE & BEAUTY,2,"meaning, vocabulary"
+ENVIRONMENT,TRAVEL,2,"meaning, confusion"
+FIFTY,IMPACT,2,"vocabulary, confusion"
+FIFTY,WEDDINGS,2,"meaning, vocabulary"
+FIFTY,WOMEN,2,"vocabulary, confusion"
+FOOD & DRINK,GOOD NEWS,2,"meaning, confusion"
+FOOD & DRINK,HOME & LIVING,2,"meaning, vocabulary"
+FOOD & DRINK,STYLE & BEAUTY,2,"meaning, vocabulary"
+FOOD & DRINK,TRAVEL,2,"vocabulary, confusion"
+FOOD & DRINK,WEIRD NEWS,2,"meaning, confusion"
+HEALTHY LIVING,IMPACT,2,"vocabulary, confusion"
+HEALTHY LIVING,WEDDINGS,2,"meaning, vocabulary"
+HEALTHY LIVING,WOMEN,2,"vocabulary, confusion"
+IMPACT,PARENTING,2,"vocabulary, confusion"
+IMPACT,WELLNESS,2,"vocabulary, confusion"
+IMPACT,WOMEN,2,"vocabulary, confusion"
+MEDIA,U.S. NEWS,2,"meaning, confusion"
+MEDIA,WORLD NEWS,2,"meaning, confusion"
+MEDIA,WORLDPOST,2,"meaning, confusion"
+PARENTING,WEDDINGS,2,"meaning, vocabulary"
+PARENTING,WOMEN,2,"vocabulary, confusion"
+POLITICS,U.S. NEWS,2,"meaning, confusion"
+POLITICS,WORLD NEWS,2,"meaning, confusion"
+POLITICS,WORLDPOST,2,"meaning, confusion"
+QUEER VOICES,WOMEN,2,"meaning, vocabulary"
+SCIENCE,TRAVEL,2,"meaning, confusion"
+U.S. NEWS,WORLD NEWS,2,"meaning, confusion"
+U.S. NEWS,WORLDPOST,2,"meaning, confusion"
+WEDDINGS,WELLNESS,2,"meaning, vocabulary"
+WELLNESS,WOMEN,2,"vocabulary, confusion"
+ARTS & CULTURE,BLACK VOICES,1,vocabulary
+ARTS & CULTURE,BUSINESS,1,vocabulary
+ARTS & CULTURE,DIVORCE,1,vocabulary
+ARTS & CULTURE,ENVIRONMENT,1,confusion
+ARTS & CULTURE,FIFTY,1,vocabulary
+ARTS & CULTURE,HEALTHY LIVING,1,vocabulary
+ARTS & CULTURE,IMPACT,1,vocabulary
+ARTS & CULTURE,MEDIA,1,vocabulary
+ARTS & CULTURE,PARENTING,1,vocabulary
+ARTS & CULTURE,POLITICS,1,vocabulary
+ARTS & CULTURE,QUEER VOICES,1,vocabulary
+ARTS & CULTURE,SCIENCE,1,confusion
+ARTS & CULTURE,WEDDINGS,1,vocabulary
+ARTS & CULTURE,WELLNESS,1,vocabulary
+ARTS & CULTURE,WOMEN,1,vocabulary
+BLACK VOICES,BUSINESS,1,vocabulary
+BLACK VOICES,CRIME,1,confusion
+BLACK VOICES,DIVORCE,1,vocabulary
+BLACK VOICES,FIFTY,1,vocabulary
+BLACK VOICES,FOOD & DRINK,1,vocabulary
+BLACK VOICES,HEALTHY LIVING,1,vocabulary
+BLACK VOICES,HOME & LIVING,1,vocabulary
+BLACK VOICES,IMPACT,1,vocabulary
+BLACK VOICES,PARENTING,1,vocabulary
+BLACK VOICES,STYLE & BEAUTY,1,vocabulary
+BLACK VOICES,TRAVEL,1,vocabulary
+BLACK VOICES,U.S. NEWS,1,confusion
+BLACK VOICES,WEDDINGS,1,vocabulary
+BLACK VOICES,WELLNESS,1,vocabulary
+BLACK VOICES,WORLD NEWS,1,confusion
+BLACK VOICES,WORLDPOST,1,confusion
+BUSINESS,COLLEGE,1,meaning
+BUSINESS,COMEDY,1,vocabulary
+BUSINESS,DIVORCE,1,vocabulary
+BUSINESS,EDUCATION,1,meaning
+BUSINESS,ENTERTAINMENT,1,vocabulary
+BUSINESS,FIFTY,1,vocabulary
+BUSINESS,FOOD & DRINK,1,vocabulary
+BUSINESS,HEALTHY LIVING,1,vocabulary
+BUSINESS,HOME & LIVING,1,vocabulary
+BUSINESS,MEDIA,1,vocabulary
+BUSINESS,PARENTING,1,vocabulary
+BUSINESS,POLITICS,1,vocabulary
+BUSINESS,QUEER VOICES,1,vocabulary
+BUSINESS,STYLE & BEAUTY,1,vocabulary
+BUSINESS,TRAVEL,1,vocabulary
+BUSINESS,WEDDINGS,1,vocabulary
+BUSINESS,WELLNESS,1,vocabulary
+BUSINESS,WOMEN,1,vocabulary
+COLLEGE,FIFTY,1,confusion
+COLLEGE,HEALTHY LIVING,1,confusion
+COLLEGE,PARENTING,1,confusion
+COLLEGE,WELLNESS,1,confusion
+COLLEGE,WOMEN,1,confusion
+COMEDY,CRIME,1,confusion
+COMEDY,DIVORCE,1,vocabulary
+COMEDY,FIFTY,1,vocabulary
+COMEDY,GOOD NEWS,1,meaning
+COMEDY,HEALTHY LIVING,1,vocabulary
+COMEDY,IMPACT,1,vocabulary
+COMEDY,LATINO VOICES,1,confusion
+COMEDY,PARENTING,1,vocabulary
+COMEDY,QUEER VOICES,1,vocabulary
+COMEDY,TRAVEL,1,vocabulary
+COMEDY,U.S. NEWS,1,confusion
+COMEDY,WEDDINGS,1,vocabulary
+COMEDY,WEIRD NEWS,1,meaning
+COMEDY,WELLNESS,1,vocabulary
+COMEDY,WOMEN,1,vocabulary
+COMEDY,WORLD NEWS,1,confusion
+COMEDY,WORLDPOST,1,confusion
+CRIME,ENTERTAINMENT,1,confusion
+CRIME,LATINO VOICES,1,confusion
+DIVORCE,ENTERTAINMENT,1,vocabulary
+DIVORCE,FOOD & DRINK,1,vocabulary
+DIVORCE,HOME & LIVING,1,vocabulary
+DIVORCE,IMPACT,1,vocabulary
+DIVORCE,MEDIA,1,vocabulary
+DIVORCE,POLITICS,1,vocabulary
+DIVORCE,QUEER VOICES,1,vocabulary
+DIVORCE,STYLE & BEAUTY,1,vocabulary
+DIVORCE,TRAVEL,1,vocabulary
+DIVORCE,WOMEN,1,vocabulary
+EDUCATION,FIFTY,1,confusion
+EDUCATION,HEALTHY LIVING,1,confusion
+EDUCATION,PARENTING,1,confusion
+EDUCATION,WELLNESS,1,confusion
+EDUCATION,WOMEN,1,confusion
+ENTERTAINMENT,FIFTY,1,vocabulary
+ENTERTAINMENT,GOOD NEWS,1,meaning
+ENTERTAINMENT,HEALTHY LIVING,1,vocabulary
+ENTERTAINMENT,IMPACT,1,vocabulary
+ENTERTAINMENT,LATINO VOICES,1,confusion
+ENTERTAINMENT,PARENTING,1,vocabulary
+ENTERTAINMENT,QUEER VOICES,1,vocabulary
+ENTERTAINMENT,TRAVEL,1,vocabulary
+ENTERTAINMENT,U.S. NEWS,1,confusion
+ENTERTAINMENT,WEDDINGS,1,vocabulary
+ENTERTAINMENT,WEIRD NEWS,1,meaning
+ENTERTAINMENT,WELLNESS,1,vocabulary
+ENTERTAINMENT,WOMEN,1,vocabulary
+ENTERTAINMENT,WORLD NEWS,1,confusion
+ENTERTAINMENT,WORLDPOST,1,confusion
+ENVIRONMENT,FOOD & DRINK,1,confusion
+ENVIRONMENT,GOOD NEWS,1,confusion
+ENVIRONMENT,WEIRD NEWS,1,confusion
+FIFTY,FOOD & DRINK,1,vocabulary
+FIFTY,HOME & LIVING,1,vocabulary
+FIFTY,MEDIA,1,vocabulary
+FIFTY,POLITICS,1,vocabulary
+FIFTY,QUEER VOICES,1,vocabulary
+FIFTY,STYLE & BEAUTY,1,vocabulary
+FIFTY,TRAVEL,1,vocabulary
+FOOD & DRINK,HEALTHY LIVING,1,vocabulary
+FOOD & DRINK,IMPACT,1,vocabulary
+FOOD & DRINK,MEDIA,1,vocabulary
+FOOD & DRINK,PARENTING,1,vocabulary
+FOOD & DRINK,POLITICS,1,vocabulary
+FOOD & DRINK,QUEER VOICES,1,vocabulary
+FOOD & DRINK,SCIENCE,1,confusion
+FOOD & DRINK,WEDDINGS,1,vocabulary
+FOOD & DRINK,WELLNESS,1,vocabulary
+FOOD & DRINK,WOMEN,1,vocabulary
+GOOD NEWS,HOME & LIVING,1,meaning
+GOOD NEWS,SCIENCE,1,confusion
+GOOD NEWS,STYLE & BEAUTY,1,meaning
+GOOD NEWS,TRAVEL,1,confusion
+HEALTHY LIVING,HOME & LIVING,1,vocabulary
+HEALTHY LIVING,MEDIA,1,vocabulary
+HEALTHY LIVING,POLITICS,1,vocabulary
+HEALTHY LIVING,QUEER VOICES,1,vocabulary
+HEALTHY LIVING,STYLE & BEAUTY,1,vocabulary
+HEALTHY LIVING,TRAVEL,1,vocabulary
+HOME & LIVING,IMPACT,1,vocabulary
+HOME & LIVING,MEDIA,1,vocabulary
+HOME & LIVING,PARENTING,1,vocabulary
+HOME & LIVING,POLITICS,1,vocabulary
+HOME & LIVING,QUEER VOICES,1,vocabulary
+HOME & LIVING,TRAVEL,1,vocabulary
+HOME & LIVING,WEDDINGS,1,vocabulary
+HOME & LIVING,WEIRD NEWS,1,meaning
+HOME & LIVING,WELLNESS,1,vocabulary
+HOME & LIVING,WOMEN,1,vocabulary
+IMPACT,MEDIA,1,vocabulary
+IMPACT,MONEY,1,meaning
+IMPACT,POLITICS,1,vocabulary
+IMPACT,QUEER VOICES,1,vocabulary
+IMPACT,STYLE & BEAUTY,1,vocabulary
+IMPACT,TECH,1,meaning
+IMPACT,TRAVEL,1,vocabulary
+IMPACT,WEDDINGS,1,vocabulary
+LATINO VOICES,MEDIA,1,confusion
+LATINO VOICES,POLITICS,1,confusion
+LATINO VOICES,QUEER VOICES,1,meaning
+LATINO VOICES,U.S. NEWS,1,confusion
+LATINO VOICES,WOMEN,1,meaning
+LATINO VOICES,WORLD NEWS,1,confusion
+LATINO VOICES,WORLDPOST,1,confusion
+MEDIA,PARENTING,1,vocabulary
+MEDIA,QUEER VOICES,1,vocabulary
+MEDIA,STYLE & BEAUTY,1,vocabulary
+MEDIA,TRAVEL,1,vocabulary
+MEDIA,WEDDINGS,1,vocabulary
+MEDIA,WELLNESS,1,vocabulary
+MEDIA,WOMEN,1,vocabulary
+PARENTING,POLITICS,1,vocabulary
+PARENTING,QUEER VOICES,1,vocabulary
+PARENTING,STYLE & BEAUTY,1,vocabulary
+PARENTING,TRAVEL,1,vocabulary
+POLITICS,QUEER VOICES,1,vocabulary
+POLITICS,STYLE & BEAUTY,1,vocabulary
+POLITICS,TRAVEL,1,vocabulary
+POLITICS,WEDDINGS,1,vocabulary
+POLITICS,WELLNESS,1,vocabulary
+POLITICS,WOMEN,1,vocabulary
+QUEER VOICES,RELIGION,1,confusion
+QUEER VOICES,STYLE & BEAUTY,1,vocabulary
+QUEER VOICES,TRAVEL,1,vocabulary
+QUEER VOICES,WEDDINGS,1,vocabulary
+QUEER VOICES,WELLNESS,1,vocabulary
+RELIGION,WORLD NEWS,1,vocabulary
+RELIGION,WORLDPOST,1,vocabulary
+SCIENCE,WEIRD NEWS,1,confusion
+STYLE & BEAUTY,TRAVEL,1,vocabulary
+STYLE & BEAUTY,WEDDINGS,1,vocabulary
+STYLE & BEAUTY,WEIRD NEWS,1,meaning
+STYLE & BEAUTY,WELLNESS,1,vocabulary
+STYLE & BEAUTY,WOMEN,1,vocabulary
+TRAVEL,WEDDINGS,1,vocabulary
+TRAVEL,WEIRD NEWS,1,confusion
+TRAVEL,WELLNESS,1,vocabulary
+TRAVEL,WOMEN,1,vocabulary
+WEDDINGS,WOMEN,1,vocabulary
