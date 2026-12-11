@@ -1,6 +1,8 @@
 # Python 3.11+
 # Install PyTorch with the CUDA build that matches the GPU first:
 #   https://pytorch.org/get-started/locally/
+#   (RTX 50xx needs CUDA 12.8+: pip install torch --index-url https://download.pytorch.org/whl/cu128)
+# Exact tested versions: requirements-lock.txt
 torch>=2.2
 numpy
 pandas
