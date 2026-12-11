@@ -408,9 +408,10 @@ Team: Omer, Avi, Zohar. Omer starts the project alone; the split of the rest
 of the work is decided together later (open question below).
 
 Git rules:
-  - Nobody commits to main directly. Every task gets its own branch
-    (e.g. setup/repo, feature/eda, feature/pipeline, exp/gru, exp/lstm,
-    report) and is merged into main through a pull request.
+  - Nobody commits to main directly. Every task gets its own branch and is
+    merged into main through a pull request (squash and merge).
+  - Branch names start with the owner's prefix: <name>/<task>,
+    e.g. omers/m0-environment, omers/eda, omers/exp-gru.
   - Pull requests are reviewed by another team member when possible.
   - Frozen shared files (data/splits/split.csv, configs/base.yaml,
     configs/category_mapping.json) change only after telling the team -
@@ -426,7 +427,7 @@ Split by network (outputs - each person writes only their own):
                  both train on the work PC)
   - Run IDs    : start with the network, e.g. gru_h256_l2_s42 - unique
                  across both CSVs, readable without opening the row
-  - Branches   : exp/gru, exp/lstm
+  - Branches   : <name>/exp-gru, <name>/exp-lstm
 
 Shared (inputs - must be identical, or the comparison is not fair):
   - Code in src/: one RNNClassifier, network chosen by --cell_type.
@@ -458,3 +459,7 @@ Open question - work split. Proposal to discuss:
               runs_lstm.csv, same columns).
               Also per network: figures, checkpoints, run IDs, branches.
               Shared: src/, configs, data/split/mapping, seeds.
+  2026-12-11  M0 on Omer's PC: Python 3.12, torch 2.11.0+cu128,
+              RTX 5060 Laptop 8 GB. scripts/check_env.py passes (LSTM + GRU
+              train step on GPU). Versions pinned in requirements-lock.txt.
+              Branch names: <name>/<task>.

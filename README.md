@@ -13,3 +13,30 @@ Load the data:
 import pandas as pd
 df = pd.read_json("data/news_category_dataset.json", lines=True)
 ```
+
+## Setup (M0)
+
+Tested on Ubuntu, Python 3.12, NVIDIA RTX 5060 (CUDA 12.8).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+
+# 1. PyTorch with CUDA - pick the build for your GPU at https://pytorch.org/get-started/locally/
+#    RTX 50xx (Blackwell) needs CUDA 12.8 or newer:
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+
+# 2. Everything else
+pip install -r requirements.txt
+#    (exact versions we tested with: requirements-lock.txt)
+
+# 3. NLTK data (tokenizer + stopwords)
+python -m nltk.downloader punkt_tab stopwords
+
+# 4. Pre-trained embeddings into embeddings/ (git-ignored, ~2.4 GB download)
+python scripts/download_embeddings.py --names glove-6b word2vec-google-news
+
+# 5. Check everything: packages, GPU (LSTM + GRU train step), dataset, NLTK, embeddings
+python scripts/check_env.py
+```
