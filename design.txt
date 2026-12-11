@@ -104,7 +104,7 @@ Facts measured on the file:
   M8  Bonus: own embeddings vs. pre-trained
   M9  Final notebook, report (<=4 pages), ZIP submission
 
-Each milestone ends with a commit and a short note in section 14 (log).
+Each milestone ends with a commit and a short note in section 15 (log).
 Dependencies: M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 ; M8 can start after M5;
 M9 last. M4 can start in parallel with M2 (code does not depend on the mapping,
 the mapping is a config file).
@@ -393,6 +393,34 @@ confusion matrix of the best model on TEST, runtime per epoch LSTM vs GRU.
   - GPU only on the work PC -> everything in the repo, pull/push between PCs.
 
 
-14. LOG / DECISIONS (fill as we go)
+14. TEAM & GIT WORKFLOW
+--------------------------------------------------------------------------------
+Team: Omer, Avi, Zohar. Omer starts the project alone; the split of the rest
+of the work is decided together later (open question below).
+
+Git rules:
+  - Nobody commits to main directly. Every task gets its own branch
+    (e.g. setup/repo, feature/eda, feature/pipeline, exp/gru, exp/lstm,
+    report) and is merged into main through a pull request.
+  - Pull requests are reviewed by another team member when possible.
+  - Frozen shared files (data/splits/split.csv, configs/base.yaml,
+    configs/category_mapping.json) change only after telling the team -
+    otherwise LSTM and GRU results stop being comparable.
+  - One results file per network (results/runs_gru.csv,
+    results/runs_lstm.csv) to avoid merge conflicts on a shared CSV.
+  - The notebook has one owner at a time (.ipynb files merge badly);
+    shared code lives in src/.
+
+Open question - work split. Proposal to discuss:
+  - Foundation (M0-M4) split by area: models/train/CLI, data/preprocess/
+    embeddings/split, EDA + category mapping.
+  - Experiments (M7) split by network: one person owns all GRU runs, one
+    owns all LSTM runs, on the SAME code and base config.
+  - Report owner also does EDA + mapping (2 of the 4 report sections).
+
+
+15. LOG / DECISIONS (fill as we go)
 --------------------------------------------------------------------------------
   2026-12-08  Repo created, dataset + references added. Design v0.1.
+  2026-12-11  Branch-based workflow agreed (no direct commits to main).
+              embeddings/ git-ignored, requirements.txt added.
