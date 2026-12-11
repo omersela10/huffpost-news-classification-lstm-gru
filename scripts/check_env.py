@@ -1,4 +1,4 @@
-"""M0 environment check: run it on every PC before working on the project.
+"""Environment check: run it on every PC before working on the project.
 
     python scripts/check_env.py
 

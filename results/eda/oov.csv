@@ -1,0 +1,4 @@
+,vocab types,OOV types %,OOV tokens %,most frequent OOV
+"GloVe 6B, lowercase",61480,10.44,0.42,"covid-19, stylelist, huffpoststyle, huffpollster, brexit, selfie, daca, nsfw, 4., anti-trump, selfies, stress-free"
+"Word2Vec, lowercase",61480,32.5,25.23,"., ,, to, a, of, and, 's, ', :, ``, '', ?"
+"Word2Vec, original case",82514,12.85,22.26,"., ,, to, of, a, and, 's, ', :, ``, '', ?"

@@ -1,0 +1,11 @@
+,count,% of rows
+rows,209527,100.0
+empty headline,6,0.0
+empty short_description,19712,9.41
+both empty,5,0.0
+empty authors,37418,17.86
+duplicate link (extra copies),41,0.02
+duplicate headline+description (extra copies),489,0.23
+  ... same ignoring case,496,0.24
+duplicate articles with DIFFERENT categories (groups),14,0.01
+duplicate headline only (extra copies),1531,0.73

@@ -1,0 +1,5 @@
+,OOV tokens %,distinct tokens,microsec per text,example
+str.split() (whitespace),13.08,78591,2,trump's | plan | isn't | new. | covid-19 | in | the | u.s.
+regex \w+ | punctuation,0.39,39759,6,trump | ' | s | plan | isn | ' | t | new | . | covid | - | 19 | in | the | u | . | s | .
+gensim simple_preprocess,0.45,38698,16,trump | plan | isn | new | covid | in | the
+NLTK word_tokenize (chosen),0.78,44956,355,trump | 's | plan | is | n't | new | . | covid-19 | in | the | u.s | .

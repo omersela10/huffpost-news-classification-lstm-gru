@@ -13,7 +13,7 @@ def set_seed(seed: int, deterministic: bool = False) -> None:
     """Seed python, numpy and torch (CPU + all GPUs).
 
     deterministic=True also makes cuDNN deterministic: slower, but runs repeat
-    exactly. Use it for the final runs (design section 3).
+    exactly. Use it for the final runs.
     """
     random.seed(seed)
     np.random.seed(seed)
