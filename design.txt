@@ -85,8 +85,9 @@ Facts measured on the file:
   - Length (whitespace words):
       * headline only            : mean 9.6,  p95 15, max 44
       * headline + description   : mean 29.3, p95 55, p99 66, max 245
-    -> max_len of ~64 tokens for headline+description covers ~99% of rows.
-  - Some categories exist only in certain years (e.g. U.S. NEWS only 2022,
+    -> max_len of ~64 covers ~99% of rows in whitespace words; with the real
+       tokenizer 64 covers 95.4% of rows (M1, section 4).
+  - Some categories exist only in certain years (e.g. U.S. NEWS from 2018,
     WORLDPOST / THE WORLDPOST in earlier years) -> the label set partly
     reflects HuffPost's site structure over time, not only topic.
 
@@ -183,6 +184,58 @@ Preprocessing decisions to make (and justify):
   - Vocabulary: built ONLY from the train split, min_freq parameter,
     <pad>=0 and <unk>=1.
   - max_len: ~64 (from section 1), parameter.
+
+M1 RESULTS - DECISIONS (2026-12-11)
+  Code: src/preprocess.py (cleaning + tokenizer, shared with the models),
+  src/eda.py (analyses + plots), notebooks/01_eda.ipynb.
+  Outputs: results/figures/eda/*.png, results/eda/*.csv.
+  Token counts below use the real tokenizer (not whitespace words).
+
+  Decision        Value                                Evidence
+  --------------  -----------------------------------  ---------------------------
+  Input text      headline + " . " + description;      headline ~11 tokens, with
+                  headline only if description empty   description ~34 (p95 64)
+  Duplicates      drop exact (headline, description)   489 extra copies; 14
+                  duplicates + 5 empty rows BEFORE     articles appear under 2
+                  the split                            different categories;
+                                                       41 duplicate links
+  Cleaning        HTML unescape, NFKC, curly quotes    curly quotes 9.5% of texts,
+                  -> straight, dashes / nbsp / zero-   odd spaces 0.9%, URLs 0.07%,
+                  width chars normalized, URLs         HTML entities/tags 0%
+                  removed, opening quote split off
+  Case            lowercase                            GloVe is lowercase
+  Tokenizer       nltk word_tokenize (sentence split   matches GloVe conventions
+                  + Penn Treebank: 's n't `` '')       ('s, n't, ``, '' are in GloVe)
+  Stopwords       KEEP by default; removal = one       33.9% of tokens; RNNs use
+                  experiment in M7                     word order ("not good")
+  min_freq        2 (vocabulary from train only, M4)   113k types, 45% seen once;
+                                                       min_freq 2 -> 61k types,
+                                                       99.3% of tokens covered
+  max_len         64 (test 32 / 64 / 128)              64 keeps 95.4% of texts whole
+                                                       and 98.6% of tokens; 128
+                                                       only +1.3% tokens
+  Metric          macro-F1 primary, + accuracy         largest/smallest class 35x
+  Embedding       GloVe 6B is the favourite (pilot     OOV tokens (min_freq 2):
+                  M5 confirms)                         GloVe lower 0.4%,
+                                                       Word2Vec lower 25%,
+                                                       Word2Vec cased 22%
+                                                       (no stopwords, no punctuation;
+                                                       ~10% on alphabetic tokens)
+
+  Findings for M2 (category mapping):
+  - Many categories are the same HuffPost section renamed over time
+    (category_by_year.png): WELLNESS (2012-14) -> HEALTHY LIVING (2014-17),
+    STYLE & BEAUTY -> STYLE, FOOD & DRINK -> TASTE, PARENTING -> PARENTS,
+    CULTURE & ARTS -> ARTS / ARTS & CULTURE, WORLDPOST -> THE WORLDPOST ->
+    WORLD NEWS. (Years = where most articles are; several old names keep
+    small counts after 2018, e.g. STYLE & BEAUTY 75 in 2020.)
+  - Most similar pairs by TF-IDF cosine: HEALTHY LIVING-WELLNESS 0.67,
+    FOOD & DRINK-TASTE 0.65, THE WORLDPOST-WORLD NEWS 0.64,
+    PARENTING-PARENTS 0.60, ENVIRONMENT-GREEN 0.56, STYLE-STYLE & BEAUTY
+    0.55, COMEDY-ENTERTAINMENT 0.54, BUSINESS-MONEY 0.53.
+  - Volume drops sharply after 2018 (most articles are 2012-2018).
+
+  Note for M4: tokenizing all 209k texts takes ~70 s -> cache token ids.
 
 
 5. M2 - CATEGORY MAPPING (42 -> 6-8)
@@ -463,3 +516,6 @@ Open question - work split. Proposal to discuss:
               RTX 5060 Laptop 8 GB. scripts/check_env.py passes (LSTM + GRU
               train step on GPU). Versions pinned in requirements-lock.txt.
               Branch names: <name>/<task>.
+  2026-12-11  M1 EDA done: preprocessing decisions in section 4
+              (lowercase, nltk tokenizer, keep stopwords, min_freq 2,
+              max_len 64, GloVe favourite: 0.4% OOV vs Word2Vec 22-25%).

@@ -14,3 +14,4 @@ gensim
 pyyaml
 tqdm
 jupyter
+pytest

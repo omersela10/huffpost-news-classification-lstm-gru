@@ -40,3 +40,11 @@ python scripts/download_embeddings.py --names glove-6b word2vec-google-news
 # 5. Check everything: packages, GPU (LSTM + GRU train step), dataset, NLTK, embeddings
 python scripts/check_env.py
 ```
+
+## Tests
+
+```bash
+python -m pytest tests -q
+```
+Unit tests for the cleaning / tokenizer and every EDA function on small hand-made
+data, plus checks that the dataset facts reported in the EDA are still true.

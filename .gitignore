@@ -14,3 +14,4 @@ wandb/
 # Pre-trained embeddings (GloVe / Word2Vec, ~1-2 GB) - downloaded by
 # scripts/download_embeddings.py, never committed
 embeddings/
+.pytest_cache/
