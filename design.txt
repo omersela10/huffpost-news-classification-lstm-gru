@@ -104,7 +104,7 @@ Facts measured on the file:
   M8  Bonus: own embeddings vs. pre-trained
   M9  Final notebook, report (<=4 pages), ZIP submission
 
-Each milestone ends with a commit and a short note in section 14 (log).
+Each milestone ends with a commit and a short note in section 15 (log).
 Dependencies: M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 ; M8 can start after M5;
 M9 last. M4 can start in parallel with M2 (code does not depend on the mapping,
 the mapping is a config file).
@@ -142,8 +142,15 @@ Proposed repo layout:
     make_split.py
     category_similarity.py
     run_experiment.py       CLI entry point: --config / overrides
-  results/runs.csv          one row per run (config + metrics + runtime)
+  results/runs_gru.csv      one row per GRU run (config + metrics + runtime)
+  results/runs_lstm.csv     one row per LSTM run (same columns)
+  results/figures/gru/      per-run plots of GRU runs
+  results/figures/lstm/     per-run plots of LSTM runs
+  results/figures/compare/  LSTM vs GRU plots (for the report)
+  checkpoints/gru/          GRU checkpoints (git-ignored)
+  checkpoints/lstm/         LSTM checkpoints (git-ignored)
   notebooks/part_a.ipynb    final submission notebook (imports src/)
+  notebooks/scratch/        personal notebooks: <name>_<topic>.ipynb
   report/                   report sources + PDF
   design.txt                this file
 
@@ -269,7 +276,8 @@ Training (train.py):
   - CrossEntropyLoss (optional class weights), Adam / AdamW,
     optional LR scheduler (ReduceLROnPlateau), gradient clipping (1.0).
   - Early stopping on validation macro-F1, patience parameter.
-  - Saves best checkpoint + appends one row to results/runs.csv.
+  - Saves best checkpoint + appends one row to results/runs_<cell_type>.csv
+    (runs_gru.csv or runs_lstm.csv; both files have the same columns).
 
 Evaluation (evaluate.py):
   - Accuracy, macro-F1 (PRIMARY metric, because of imbalance),
@@ -313,7 +321,7 @@ Target (our own, provisional - the course says 100% is not required):
 
 Pilot exit criteria:
   [ ] pipeline runs end-to-end from CLI and from the notebook
-  [ ] results/runs.csv filled for all pilot runs
+  [ ] results/runs_gru.csv and results/runs_lstm.csv filled for all pilot runs
   [ ] embedding chosen + reason written in the log
   [ ] distance to target known
 
@@ -375,7 +383,8 @@ confusion matrix of the best model on TEST, runtime per epoch LSTM vs GRU.
 --------------------------------------------------------------------------------
   - notebooks/part_a.ipynb: imports src/, runs top-to-bottom with a
     "quick mode" flag (small configs) so it runs in reasonable time;
-    full results loaded from results/runs.csv.
+    full results loaded from results/runs_gru.csv + results/runs_lstm.csv
+    (concatenated for the LSTM vs GRU tables and plots).
   - Restart kernel + Run All -> must pass with no errors.
   - report PDF <= 4 pages.
   - ZIP: notebook + src + configs + requirements + report PDF
@@ -393,6 +402,59 @@ confusion matrix of the best model on TEST, runtime per epoch LSTM vs GRU.
   - GPU only on the work PC -> everything in the repo, pull/push between PCs.
 
 
-14. LOG / DECISIONS (fill as we go)
+14. TEAM & GIT WORKFLOW
+--------------------------------------------------------------------------------
+Team: Omer, Avi, Zohar. Omer starts the project alone; the split of the rest
+of the work is decided together later (open question below).
+
+Git rules:
+  - Nobody commits to main directly. Every task gets its own branch
+    (e.g. setup/repo, feature/eda, feature/pipeline, exp/gru, exp/lstm,
+    report) and is merged into main through a pull request.
+  - Pull requests are reviewed by another team member when possible.
+  - Frozen shared files (data/splits/split.csv, configs/base.yaml,
+    configs/category_mapping.json) change only after telling the team -
+    otherwise LSTM and GRU results stop being comparable.
+  - The final notebook has one owner at a time (.ipynb files merge badly);
+    shared code lives in src/. Experiments go in notebooks/scratch/.
+
+Split by network (outputs - each person writes only their own):
+  - Results    : results/runs_gru.csv, results/runs_lstm.csv (same columns)
+  - Plots      : results/figures/gru/, results/figures/lstm/;
+                 combined plots in results/figures/compare/
+  - Checkpoints: checkpoints/gru/, checkpoints/lstm/ (no overwrites when
+                 both train on the work PC)
+  - Run IDs    : start with the network, e.g. gru_h256_l2_s42 - unique
+                 across both CSVs, readable without opening the row
+  - Branches   : exp/gru, exp/lstm
+
+Shared (inputs - must be identical, or the comparison is not fair):
+  - Code in src/: one RNNClassifier, network chosen by --cell_type.
+    Changes go to main through a PR so both networks get them.
+  - configs/base.yaml and ONE list of experiment configs; the network is
+    passed on the command line, not duplicated per network.
+  - Data: split.csv, category_mapping.json, vocabulary / token-id cache,
+    the chosen pre-trained embedding.
+  - Seed list for final runs (e.g. 42, 43, 44).
+
+GPU time: if the work PC has one GPU, two sweeps at once slow each other
+down -> agree on a schedule (or one GPU each). The M6 runtime numbers say
+how long each sweep needs.
+
+Open question - work split. Proposal to discuss:
+  - Foundation (M0-M4) split by area: models/train/CLI, data/preprocess/
+    embeddings/split, EDA + category mapping.
+  - Experiments (M7) split by network: one person owns all GRU runs, one
+    owns all LSTM runs, on the SAME code and base config.
+  - Report owner also does EDA + mapping (2 of the 4 report sections).
+
+
+15. LOG / DECISIONS (fill as we go)
 --------------------------------------------------------------------------------
   2026-12-08  Repo created, dataset + references added. Design v0.1.
+  2026-12-11  Branch-based workflow agreed (no direct commits to main).
+              embeddings/ git-ignored, requirements.txt added.
+              Decision: results split per network (runs_gru.csv /
+              runs_lstm.csv, same columns).
+              Also per network: figures, checkpoints, run IDs, branches.
+              Shared: src/, configs, data/split/mapping, seeds.
