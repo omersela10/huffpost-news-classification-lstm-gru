@@ -1,7 +1,9 @@
 """Train one GRU / LSTM classifier from a config dict and log the run."""
 
 import csv
+import os
 import random
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -26,7 +28,11 @@ RUN_COLUMNS = [
     "seed", "vocab_size", "embedding_coverage",
     "trainable_params", "epochs_run", "best_epoch", "val_macro_f1", "val_accuracy",
     "test_macro_f1", "test_accuracy", "train_seconds", "seconds_per_epoch", "device",
+    "val_seconds_per_epoch", "gpu_memory_mb",
 ]
+# Columns added after the first runs were logged. A runs file without them is still valid:
+# upgrade_runs_file adds them, empty, so the old rows keep all their values.
+ADDED_COLUMNS = ["val_seconds_per_epoch", "gpu_memory_mb"]
 
 
 def set_seed(seed: int) -> None:
@@ -143,8 +149,38 @@ def append_run(row: dict, path: Path) -> None:
         writer.writerow({k: row.get(k, "") for k in RUN_COLUMNS})
 
 
+def upgrade_runs_file(path: Path) -> bool:
+    """Add the newer columns (empty) to a runs file written before them.
+    Returns True when the file was changed. Every old value is kept as it is."""
+    if not path.exists():
+        return False
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.reader(f) if r]                  # blank lines are dropped
+    header = rows[0] if rows else []
+    missing = RUN_COLUMNS[len(header):]
+    if header != RUN_COLUMNS[:len(header)] or not missing or not set(missing) <= set(ADDED_COLUMNS):
+        return False
+    write_rows_safely(path, [RUN_COLUMNS] + [r + [""] * len(missing) for r in rows[1:]])
+    return True
+
+
+def write_rows_safely(path: Path, rows: list[list[str]]) -> None:
+    """Write a CSV to a temporary file first, then replace the old one in one step.
+    An interrupted write never leaves the runs file empty or half written."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f, lineterminator="\n").writerows(rows)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 def check_runs_file(path: Path) -> None:
-    """Fail when an existing runs file has other columns (checked before training too)."""
+    """Fail when an existing runs file has other columns (checked before training too).
+    A file from before the newer columns is upgraded first."""
+    upgrade_runs_file(path)
     if path.exists():
         with open(path, newline="", encoding="utf-8") as f:
             header = next(csv.reader(f), [])
@@ -184,6 +220,9 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
         check_data(cfg, data)
     loaders = make_loaders(data, cfg["batch_size"], cfg["seed"], cfg["num_workers"])
     model, coverage = build_model(cfg, data)
+    if device.type == "cuda":                   # this run's own GPU memory, not earlier runs'
+        torch.cuda.reset_peak_memory_stats(device)
+        memory_before = torch.cuda.memory_allocated(device)
     model.to(device)
 
     weights = class_weight_tensor(data.train.labels, len(data.classes)).to(device) \
@@ -211,13 +250,15 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
         t0 = time.perf_counter()
         train_loss, train_scores = train_epoch(model, loaders["train"], loss_fn, optimizer,
                                                device, cfg["grad_clip"])
+        t1 = time.perf_counter()
         val_loss, val_scores = evaluate_epoch(model, loaders["val"], loss_fn, device)
+        t2 = time.perf_counter()
         history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss,
                         "train_macro_f1": train_scores["macro_f1"],
                         "val_macro_f1": val_scores["macro_f1"],
                         "val_accuracy": val_scores["accuracy"],
                         "lr": optimizer.param_groups[0]["lr"],
-                        "seconds": time.perf_counter() - t0})
+                        "seconds": t2 - t0, "train_seconds": t1 - t0, "val_seconds": t2 - t1})
         say(f"  epoch {epoch:2d}  train loss {train_loss:.3f}  val loss {val_loss:.3f}  "
             f"val macro-F1 {val_scores['macro_f1']:.3f}  ({history[-1]['seconds']:.0f}s)")
         if scheduler:
@@ -232,6 +273,8 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
                 say(f"  early stop: no improvement for {cfg['patience']} epochs")
                 break
     train_seconds = time.perf_counter() - start
+    gpu_memory_mb = (round((torch.cuda.max_memory_allocated(device) - memory_before) / 2**20)
+                     if device.type == "cuda" else "")
     model.load_state_dict(best_state)
 
     metrics = {"val": evaluate_epoch(model, loaders["val"], loss_fn, device)[1]}
@@ -257,7 +300,9 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
            "test_macro_f1": round(metrics["test"]["macro_f1"], 4) if "test" in metrics else "",
            "test_accuracy": round(metrics["test"]["accuracy"], 4) if "test" in metrics else "",
            "train_seconds": round(train_seconds, 1),
-           "seconds_per_epoch": round(train_seconds / len(history), 1), "device": device.type}
+           "seconds_per_epoch": round(train_seconds / len(history), 1), "device": device.type,
+           "val_seconds_per_epoch": round(history.val_seconds.mean(), 2),
+           "gpu_memory_mb": gpu_memory_mb}
     append_run(row, runs_file)
     say(f"best epoch {best_epoch}: val macro-F1 {metrics['val']['macro_f1']:.3f}, "
         f"accuracy {metrics['val']['accuracy']:.3f} ({train_seconds:.0f}s)")
