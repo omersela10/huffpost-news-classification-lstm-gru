@@ -82,7 +82,8 @@ def test_quick_sample_keeps_every_split_and_class():
 def test_embedding_matrix():
     itos = ["<pad>", "<unk>", "paris", "obama", "zzz"]
     vectors = {"paris": np.ones(4, np.float32), "Obama": np.full(4, 2, np.float32)}  # case variant
-    matrix, coverage = build_embedding_matrix(itos, vectors, 4, seed=0)
+    matrix, coverage, pretrained = build_embedding_matrix(itos, vectors, 4, seed=0)
+    assert pretrained.tolist() == [False, False, True, True, False]
     assert matrix.shape == (5, 4) and matrix.dtype == np.float32
     assert (matrix[0] == 0).all()                                # padding row
     assert (matrix[2] == 1).all() and (matrix[3] == 2).all()
@@ -219,3 +220,74 @@ def test_glove_reader(tmp_path):
     path = tmp_path / "g.txt"
     path.write_text("the 0.1 0.2\ncat 1 2\n", encoding="utf-8")
     assert load_glove(path, {"cat"})["cat"].tolist() == [1, 2]
+
+
+def test_train_oov_row_flag_is_logged(project, tmp_path, monkeypatch):
+    """With pre-trained vectors, frozen + train_oov is logged as such."""
+    import src.train as tr
+    itos_vectors = {"senate": np.ones(16, np.float32), "recipe": np.full(16, 2, np.float32)}
+    monkeypatch.setattr(tr, "load_vectors", lambda name, folder, words: itos_vectors)
+    out = train({**project, "embedding": "glove-6b-100d", "run_name": "oov"}, verbose=False)
+    row = pd.read_csv(tmp_path / "results" / "runs_gru.csv").iloc[0]
+    assert row.freeze_embeddings and row.train_oov
+    w = out["model"].embedding.weight.detach().cpu()
+    vocab = out["data"].vocab
+    assert (w[vocab.stoi["senate"]] == 1).all() and (w[vocab.stoi["recipe"]] == 2).all()
+
+
+def test_run_or_load(project, tmp_path, monkeypatch):
+    from src import experiments
+    cfg = {**project, "run_name": "exp1", "max_epochs": 2}
+    first = experiments.run_or_load(cfg, verbose=False)
+    assert (tmp_path / "results" / "runs_detail" / "exp1_confusion.csv").exists()
+    assert first["confusion"].shape == (2, 2)
+    real_train = experiments.train
+    monkeypatch.setattr(experiments, "train", lambda *a, **k: pytest.fail("trained again"))
+    again = experiments.run_or_load(cfg, verbose=False)
+    assert again["row"].val_macro_f1 == first["row"].val_macro_f1
+    assert again["history"].val_macro_f1.tolist() == pytest.approx(first["history"].val_macro_f1.tolist())
+    assert again["confusion"].values.flatten().tolist() == pytest.approx(first["confusion"].values.flatten().tolist())
+    with pytest.raises(ValueError, match="hidden_size"):              # settings changed, same name
+        experiments.run_or_load({**cfg, "hidden_size": 32}, verbose=False)
+    monkeypatch.setattr(experiments, "train", real_train)
+    experiments.run_or_load(cfg, retrain=True, verbose=False)          # replaces, no duplicate row
+    runs = experiments.load_runs(tmp_path / "results")
+    assert runs.run_name.tolist() == ["exp1"]
+
+
+def test_run_or_load_needs_a_name(project):
+    from src import experiments
+    with pytest.raises(ValueError, match="run_name"):
+        experiments.run_or_load({**project, "run_name": None})
+
+
+def test_half_saved_run_is_trained_again(project, tmp_path):
+    from src import experiments
+    cfg = {**project, "run_name": "half", "max_epochs": 1}
+    experiments.run_or_load(cfg, verbose=False)
+    (tmp_path / "results" / "runs_detail" / "half_confusion.csv").unlink()   # interrupted
+    assert not experiments.is_saved(cfg)
+    out = experiments.run_or_load(cfg, verbose=False)
+    assert "model" in out                                                    # trained, not loaded
+    assert experiments.load_runs(tmp_path / "results").run_name.tolist() == ["half"]
+
+
+def test_forget_leaves_runs_with_a_longer_name(project, tmp_path):
+    from src import experiments
+    a, b = {**project, "run_name": "x", "max_epochs": 1}, {**project, "run_name": "x_y", "max_epochs": 1}
+    experiments.run_or_load(a, verbose=False)
+    experiments.run_or_load(b, verbose=False)
+    experiments.forget(a)
+    assert experiments.is_saved(b) and not experiments.is_saved(a)
+
+
+def test_adamw_weight_decay_keeps_pretrained_rows(project, monkeypatch):
+    """Through train(): AdamW with weight decay must not shrink the frozen pre-trained rows."""
+    import src.train as tr
+    vectors = {"senate": np.ones(16, np.float32), "recipe": np.full(16, 2, np.float32)}
+    monkeypatch.setattr(tr, "load_vectors", lambda name, folder, words: vectors)
+    out = train({**project, "embedding": "glove-6b-100d", "optimizer": "adamw", "weight_decay": 0.5,
+                 "lr": 0.05, "run_name": "wd"}, verbose=False)
+    w, vocab = out["model"].embedding.weight.detach().cpu(), out["data"].vocab
+    assert (w[vocab.stoi["senate"]] == 1).all() and (w[vocab.stoi["recipe"]] == 2).all()
+    assert (w[0] == 0).all()

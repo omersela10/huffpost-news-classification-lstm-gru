@@ -95,3 +95,49 @@ def test_last_pooling_reads_the_top_layer(cell):
     out, _ = pad_packed_sequence(model.rnn(packed)[0], batch_first=True)
     forward, backward = out[torch.arange(4), lengths - 1, :12], out[:, 0, 12:]
     assert torch.allclose(model.fc(torch.cat([forward, backward], 1)), model(ids, lengths), atol=1e-6)
+
+
+@pytest.mark.parametrize("optimizer", [torch.optim.Adam, torch.optim.AdamW])
+def test_frozen_rows_stay_and_oov_rows_learn(optimizer):
+    """frozen+oov: pre-trained rows (and padding) do not move, the other rows learn."""
+    torch.manual_seed(0)
+    weights = np.random.default_rng(0).normal(size=(50, 16)).astype(np.float32)
+    weights[0] = 0
+    pretrained = np.arange(50) < 30                          # rows 0-29 pre-trained
+    model = RNNClassifier(50, 4, "gru", 16, 8, embeddings=weights, frozen_rows=pretrained)
+    assert model.embedding_mode == "frozen+oov"
+    all_rows = RNNClassifier(50, 4, "gru", 16, 8, freeze_embeddings=False).count_parameters()
+    assert model.count_parameters() == all_rows - 30 * 16           # 20 OOV rows learn
+    before = model.embedding.weight.detach().clone()
+    emb = model.embedding.weight
+    opt = optimizer([{"params": [p for p in model.parameters() if p is not emb]},
+                     {"params": [emb], "weight_decay": 0.0}], lr=0.05, weight_decay=0.1)
+    ids = torch.randint(0, 50, (16, 7))
+    ids[:, 0] = 1
+    for _ in range(5):
+        opt.zero_grad()
+        torch.nn.functional.cross_entropy(model(ids, torch.full((16,), 7)), torch.arange(16) % 4).backward()
+        model.mask_frozen_grads()
+        opt.step()
+    after = model.embedding.weight.detach()
+    assert torch.equal(after[:30], before[:30])               # pre-trained and padding unchanged
+    used_oov = sorted({i for i in ids.flatten().tolist() if i >= 30})
+    assert all(not torch.equal(after[i], before[i]) for i in used_oov)
+
+
+def test_frozen_rows_wrong_size():
+    with pytest.raises(ValueError, match="frozen_rows"):
+        RNNClassifier(50, 4, embedding_dim=16, embeddings=np.zeros((50, 16)), frozen_rows=np.ones(49, bool))
+
+
+def test_frozen_rows_survive_a_copy():
+    """The mask is a buffer plus an explicit call, so a deep copy keeps it."""
+    import copy
+    weights = np.random.default_rng(0).normal(size=(50, 16)).astype(np.float32)
+    model = copy.deepcopy(RNNClassifier(50, 4, "gru", 16, 8, embeddings=weights,
+                                        frozen_rows=np.arange(50) < 30))
+    ids = torch.randint(0, 50, (8, 5))
+    torch.nn.functional.cross_entropy(model(ids, torch.full((8,), 5)), torch.arange(8) % 4).backward()
+    model.mask_frozen_grads()
+    grad = model.embedding.weight.grad
+    assert (grad[:30] == 0).all() and grad[30:].abs().sum() > 0

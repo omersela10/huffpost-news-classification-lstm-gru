@@ -20,7 +20,7 @@ from src.models import RNNClassifier
 RUN_COLUMNS = [
     "run_name", "timestamp", "cell_type", "embedding", "freeze_embeddings", "hidden_size",
     "num_layers", "bidirectional", "dropout", "pooling", "optimizer", "lr", "weight_decay",
-    "batch_size", "max_epochs", "patience", "grad_clip", "lr_scheduler", "lr_factor",
+    "train_oov", "batch_size", "max_epochs", "patience", "grad_clip", "lr_scheduler", "lr_factor",
     "lr_patience", "class_weights", "use_description", "lowercase", "remove_stopwords",
     "max_len", "min_freq", "embedding_dim", "quick", "quick_fraction", "quick_epochs",
     "seed", "vocab_size", "embedding_coverage",
@@ -63,7 +63,9 @@ def make_loaders(data: PreparedData, batch_size: int, seed: int, num_workers: in
 
 def build_model(cfg: dict, data: PreparedData) -> tuple[RNNClassifier, float]:
     """The model with its embedding layer filled. Returns it and the embedding coverage.
-    Random embeddings are always trained (freezing random vectors would not make sense)."""
+    Random embeddings are always trained (freezing random vectors would not make sense).
+    With freeze_embeddings and train_oov, only words without a pre-trained vector learn."""
+    pretrained = None
     if cfg["embedding"] == "random":
         weights, coverage, dim = None, 0.0, cfg["embedding_dim"]
     else:
@@ -71,11 +73,12 @@ def build_model(cfg: dict, data: PreparedData) -> tuple[RNNClassifier, float]:
         if not vectors:
             raise ValueError(f"no word of the vocabulary was found in {cfg['embedding']}")
         dim = len(next(iter(vectors.values())))
-        weights, coverage = build_embedding_matrix(data.vocab.itos, vectors, dim, cfg["seed"])
+        weights, coverage, pretrained = build_embedding_matrix(data.vocab.itos, vectors, dim, cfg["seed"])
     model = RNNClassifier(len(data.vocab), len(data.classes), cfg["cell_type"], dim,
                           cfg["hidden_size"], cfg["num_layers"], cfg["bidirectional"],
                           cfg["dropout"], cfg["pooling"], weights,
-                          cfg["freeze_embeddings"] if weights is not None else False)
+                          cfg["freeze_embeddings"] if weights is not None else False,
+                          frozen_rows=pretrained if cfg["train_oov"] else None)
     return model, coverage
 
 
@@ -100,6 +103,7 @@ def train_epoch(model, loader, loss_fn, optimizer, device, grad_clip: float) -> 
         logits = model(ids, lengths)
         loss = loss_fn(logits, y)
         loss.backward()
+        model.mask_frozen_grads()                    # before clipping: frozen rows have no say
         if grad_clip:
             nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         optimizer.step()
@@ -185,9 +189,13 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
     weights = class_weight_tensor(data.train.labels, len(data.classes)).to(device) \
         if cfg["class_weights"] else None
     loss_fn = nn.CrossEntropyLoss(weight=weights)
-    params = [p for p in model.parameters() if p.requires_grad]
+    # No weight decay on the embeddings: it would also shrink the frozen pre-trained rows.
+    emb = model.embedding.weight
+    groups = [{"params": [p for p in model.parameters() if p.requires_grad and p is not emb]}]
+    if emb.requires_grad:
+        groups.append({"params": [emb], "weight_decay": 0.0})
     opt_class = torch.optim.AdamW if cfg["optimizer"] == "adamw" else torch.optim.Adam
-    optimizer = opt_class(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    optimizer = opt_class(groups, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     scheduler = (torch.optim.lr_scheduler.ReduceLROnPlateau(
         optimizer, mode="max", factor=cfg["lr_factor"], patience=cfg["lr_patience"])
         if cfg["lr_scheduler"] == "plateau" else None)
@@ -240,7 +248,8 @@ def train(cfg: dict, data: PreparedData | None = None, verbose: bool = True) -> 
     row = {**{k: cfg[k] for k in RUN_COLUMNS if k in cfg}, "run_name": run_name,
            "timestamp": f"{datetime.now():%Y-%m-%d %H:%M:%S}", "vocab_size": len(data.vocab),
            "embedding_dim": model.embedding.embedding_dim,
-           "freeze_embeddings": not model.embedding.weight.requires_grad,
+           "freeze_embeddings": model.embedding_mode != "trained",
+           "train_oov": model.embedding_mode == "frozen+oov",
            "embedding_coverage": round(coverage, 4), "trainable_params": model.count_parameters(),
            "epochs_run": len(history), "best_epoch": best_epoch,
            "val_macro_f1": round(metrics["val"]["macro_f1"], 4),

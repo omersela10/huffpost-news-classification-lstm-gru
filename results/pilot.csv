@@ -1,0 +1,7 @@
+network,embedding,vocabulary covered %,best epoch,epochs,val macro-F1,val accuracy,s / epoch,trainable params,vocabulary
+GRU,glove100,90.9,10,12,0.7239,0.745,5.7,686996,55576
+LSTM,glove100,90.9,16,18,0.7304,0.7506,5.5,745876,55576
+GRU,glove300,90.9,10,12,0.7373,0.7559,8.7,1857196,55576
+LSTM,glove300,90.9,10,12,0.7364,0.7541,8.6,1967276,55576
+GRU,word2vec,89.0,10,12,0.7311,0.7501,9.7,2791096,74441
+LSTM,word2vec,89.0,10,12,0.7317,0.7519,9.7,2901176,74441

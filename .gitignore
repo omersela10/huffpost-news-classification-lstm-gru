@@ -16,5 +16,6 @@ wandb/
 embeddings/
 .pytest_cache/
 
-# Tokenized-text cache, made on the first training run (checkpoints/ is ignored above)
+# Tokenized-text cache (first training run) and quick-mode results (checkpoints/ is ignored above)
 data/cache/
+results/quick/

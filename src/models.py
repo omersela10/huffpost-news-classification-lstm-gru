@@ -19,7 +19,8 @@ class RNNClassifier(nn.Module):
     def __init__(self, vocab_size: int, num_classes: int, cell_type: str = "gru",
                  embedding_dim: int = 100, hidden_size: int = 128, num_layers: int = 1,
                  bidirectional: bool = True, dropout: float = 0.3, pooling: str = "last",
-                 embeddings=None, freeze_embeddings: bool = True, padding_idx: int = 0):
+                 embeddings=None, freeze_embeddings: bool = True, padding_idx: int = 0,
+                 frozen_rows=None):
         super().__init__()
         if cell_type not in RNNS:
             raise ValueError(f"cell_type must be one of {list(RNNS)}, got {cell_type!r}")
@@ -36,7 +37,20 @@ class RNNClassifier(nn.Module):
                 raise ValueError(f"embeddings shape {tuple(weights.shape)} != "
                                  f"({vocab_size}, {embedding_dim})")
             self.embedding.weight.data.copy_(weights)
-        self.embedding.weight.requires_grad = not freeze_embeddings
+        # Embedding training: "trained" (all rows learn), "frozen" (no row learns), or
+        # "frozen+oov" (pre-trained rows stay fixed, words without a pre-trained vector learn)
+        if not freeze_embeddings:
+            self.embedding_mode = "trained"
+        elif frozen_rows is None:
+            self.embedding_mode = "frozen"
+            self.embedding.weight.requires_grad = False
+        else:
+            self.embedding_mode = "frozen+oov"
+            frozen = torch.as_tensor(frozen_rows, dtype=torch.bool).clone()
+            if frozen.shape != (vocab_size,):
+                raise ValueError(f"frozen_rows must have {vocab_size} entries")
+            frozen[padding_idx] = True
+            self.register_buffer("frozen_rows", frozen, persistent=False)
         self.dropout = nn.Dropout(dropout)
         self.rnn = RNNS[cell_type](embedding_dim, hidden_size, num_layers=num_layers,
                                    bidirectional=bidirectional, batch_first=True,
@@ -63,5 +77,16 @@ class RNNClassifier(nn.Module):
                 features = out.masked_fill(~mask, float("-inf")).max(1).values
         return self.fc(self.dropout(features))
 
+    def mask_frozen_grads(self) -> None:
+        """Zero the gradients of the pre-trained rows (frozen+oov mode). Call it after
+        backward() and before clipping and the optimizer step. An explicit call, not a
+        gradient hook, so it also works on a copied or pickled model."""
+        weight = self.embedding.weight
+        if self.embedding_mode == "frozen+oov" and weight.grad is not None:
+            weight.grad.masked_fill_(self.frozen_rows[:, None], 0.0)
+
     def count_parameters(self, trainable_only: bool = True) -> int:
-        return sum(p.numel() for p in self.parameters() if p.requires_grad or not trainable_only)
+        total = sum(p.numel() for p in self.parameters() if p.requires_grad or not trainable_only)
+        if trainable_only and self.embedding_mode == "frozen+oov":
+            total -= int(self.frozen_rows.sum()) * self.embedding.embedding_dim
+        return total
