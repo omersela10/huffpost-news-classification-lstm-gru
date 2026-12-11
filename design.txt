@@ -142,7 +142,8 @@ Proposed repo layout:
     make_split.py
     category_similarity.py
     run_experiment.py       CLI entry point: --config / overrides
-  results/runs.csv          one row per run (config + metrics + runtime)
+  results/runs_gru.csv      one row per GRU run (config + metrics + runtime)
+  results/runs_lstm.csv     one row per LSTM run (same columns)
   notebooks/part_a.ipynb    final submission notebook (imports src/)
   report/                   report sources + PDF
   design.txt                this file
@@ -269,7 +270,8 @@ Training (train.py):
   - CrossEntropyLoss (optional class weights), Adam / AdamW,
     optional LR scheduler (ReduceLROnPlateau), gradient clipping (1.0).
   - Early stopping on validation macro-F1, patience parameter.
-  - Saves best checkpoint + appends one row to results/runs.csv.
+  - Saves best checkpoint + appends one row to results/runs_<cell_type>.csv
+    (runs_gru.csv or runs_lstm.csv; both files have the same columns).
 
 Evaluation (evaluate.py):
   - Accuracy, macro-F1 (PRIMARY metric, because of imbalance),
@@ -313,7 +315,7 @@ Target (our own, provisional - the course says 100% is not required):
 
 Pilot exit criteria:
   [ ] pipeline runs end-to-end from CLI and from the notebook
-  [ ] results/runs.csv filled for all pilot runs
+  [ ] results/runs_gru.csv and results/runs_lstm.csv filled for all pilot runs
   [ ] embedding chosen + reason written in the log
   [ ] distance to target known
 
@@ -375,7 +377,8 @@ confusion matrix of the best model on TEST, runtime per epoch LSTM vs GRU.
 --------------------------------------------------------------------------------
   - notebooks/part_a.ipynb: imports src/, runs top-to-bottom with a
     "quick mode" flag (small configs) so it runs in reasonable time;
-    full results loaded from results/runs.csv.
+    full results loaded from results/runs_gru.csv + results/runs_lstm.csv
+    (concatenated for the LSTM vs GRU tables and plots).
   - Restart kernel + Run All -> must pass with no errors.
   - report PDF <= 4 pages.
   - ZIP: notebook + src + configs + requirements + report PDF
@@ -424,3 +427,5 @@ Open question - work split. Proposal to discuss:
   2026-12-08  Repo created, dataset + references added. Design v0.1.
   2026-12-11  Branch-based workflow agreed (no direct commits to main).
               embeddings/ git-ignored, requirements.txt added.
+              Decision: results split per network (runs_gru.csv /
+              runs_lstm.csv, same columns).
