@@ -60,3 +60,15 @@ def test_noise_numbers(df):
     assert n["curly quotes"] == 19_945
     assert n["URL"] == 156
     assert n["HTML entity (&amp; ...)"] == 0 and n["HTML tag"] == 0
+
+
+def test_merged_classes_balance(df):
+    from src.data import apply_mapping, clean_dataset, load_mapping
+    mapping = load_mapping(Path(__file__).resolve().parents[1] / "configs" / "category_mapping.json")
+    clean = clean_dataset(df)
+    assert len(clean) == 209_037  # 209,527 - 5 empty - 485 more duplicate copies
+    share = apply_mapping(clean, mapping).label.value_counts(normalize=True) * 100
+    assert len(share) == 8
+    assert share.max() == pytest.approx(17.0, abs=0.05)   # POLITICS
+    assert share.min() == pytest.approx(8.7, abs=0.05)    # IDENTITY & VOICES
+    assert share.max() / share.min() < 2

@@ -1,0 +1,132 @@
+{
+  "name": "v1",
+  "description": "42 original HuffPost categories merged into 8 broad classes. Evidence and alternatives: notebooks/02_category_merge.ipynb.",
+  "classes": {
+    "POLITICS": {
+      "members": [
+        "POLITICS"
+      ],
+      "reason": "The largest original category (17.0%) on its own; already at the upper balance bound, so nothing is added."
+    },
+    "LIFESTYLE": {
+      "members": [
+        "TRAVEL",
+        "STYLE",
+        "STYLE & BEAUTY",
+        "FOOD & DRINK",
+        "TASTE",
+        "HOME & LIVING"
+      ],
+      "reason": "Consumer lifestyle topics. STYLE / STYLE & BEAUTY and FOOD & DRINK / TASTE are the same section renamed over time; TRAVEL and HOME & LIVING join them in the combined clustering."
+    },
+    "ENTERTAINMENT & ARTS": {
+      "members": [
+        "ENTERTAINMENT",
+        "COMEDY",
+        "SPORTS",
+        "ARTS",
+        "ARTS & CULTURE",
+        "CULTURE & ARTS"
+      ],
+      "reason": "Culture and entertainment. COMEDY-ENTERTAINMENT is close in all three views; the three ARTS categories are one section renamed over time; SPORTS clusters with them."
+    },
+    "WELLNESS & HEALTH": {
+      "members": [
+        "WELLNESS",
+        "HEALTHY LIVING",
+        "FIFTY"
+      ],
+      "reason": "WELLNESS / HEALTHY LIVING is one of the two closest pairs in all three views (one section renamed in 2014); FIFTY (midlife health) is confused with WELLNESS by the classifier."
+    },
+    "WORLD & U.S. NEWS": {
+      "members": [
+        "WORLD NEWS",
+        "WORLDPOST",
+        "THE WORLDPOST",
+        "U.S. NEWS",
+        "CRIME",
+        "MEDIA",
+        "WEIRD NEWS",
+        "IMPACT",
+        "GOOD NEWS"
+      ],
+      "reason": "Hard news. The WORLDPOST names are one section renamed over time (meaning similarity 0.98 with WORLD NEWS); CRIME is close to U.S. NEWS; small news sections (MEDIA, WEIRD NEWS, IMPACT, GOOD NEWS, each <3%) join here."
+    },
+    "FAMILY & RELATIONSHIPS": {
+      "members": [
+        "PARENTING",
+        "PARENTS",
+        "WEDDINGS",
+        "DIVORCE"
+      ],
+      "reason": "Family life. PARENTING / PARENTS is one section renamed over time; WEDDINGS and DIVORCE cluster with it."
+    },
+    "BUSINESS, SCIENCE, TECH & EDUCATION": {
+      "members": [
+        "BUSINESS",
+        "MONEY",
+        "TECH",
+        "SCIENCE",
+        "ENVIRONMENT",
+        "GREEN",
+        "COLLEGE",
+        "EDUCATION"
+      ],
+      "reason": "BUSINESS-MONEY is close in all three views; ENVIRONMENT / GREEN is one section renamed; COLLEGE-EDUCATION (meaning similarity 0.82) clusters with BUSINESS / MONEY / TECH, not with family topics, which also lifts this class from 7.7% to 8.7%."
+    },
+    "IDENTITY & VOICES": {
+      "members": [
+        "QUEER VOICES",
+        "BLACK VOICES",
+        "LATINO VOICES",
+        "WOMEN",
+        "RELIGION"
+      ],
+      "reason": "Community sections, defined by audience rather than topic: the hardest class to separate. Kept as its own class because spreading it over the others creates a 23% class (balance)."
+    }
+  },
+  "mapping": {
+    "POLITICS": "POLITICS",
+    "FOOD & DRINK": "LIFESTYLE",
+    "HOME & LIVING": "LIFESTYLE",
+    "STYLE": "LIFESTYLE",
+    "STYLE & BEAUTY": "LIFESTYLE",
+    "TASTE": "LIFESTYLE",
+    "TRAVEL": "LIFESTYLE",
+    "ARTS": "ENTERTAINMENT & ARTS",
+    "ARTS & CULTURE": "ENTERTAINMENT & ARTS",
+    "COMEDY": "ENTERTAINMENT & ARTS",
+    "CULTURE & ARTS": "ENTERTAINMENT & ARTS",
+    "ENTERTAINMENT": "ENTERTAINMENT & ARTS",
+    "SPORTS": "ENTERTAINMENT & ARTS",
+    "FIFTY": "WELLNESS & HEALTH",
+    "HEALTHY LIVING": "WELLNESS & HEALTH",
+    "WELLNESS": "WELLNESS & HEALTH",
+    "CRIME": "WORLD & U.S. NEWS",
+    "GOOD NEWS": "WORLD & U.S. NEWS",
+    "IMPACT": "WORLD & U.S. NEWS",
+    "MEDIA": "WORLD & U.S. NEWS",
+    "THE WORLDPOST": "WORLD & U.S. NEWS",
+    "U.S. NEWS": "WORLD & U.S. NEWS",
+    "WEIRD NEWS": "WORLD & U.S. NEWS",
+    "WORLD NEWS": "WORLD & U.S. NEWS",
+    "WORLDPOST": "WORLD & U.S. NEWS",
+    "DIVORCE": "FAMILY & RELATIONSHIPS",
+    "PARENTING": "FAMILY & RELATIONSHIPS",
+    "PARENTS": "FAMILY & RELATIONSHIPS",
+    "WEDDINGS": "FAMILY & RELATIONSHIPS",
+    "BUSINESS": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "COLLEGE": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "EDUCATION": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "ENVIRONMENT": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "GREEN": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "MONEY": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "SCIENCE": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "TECH": "BUSINESS, SCIENCE, TECH & EDUCATION",
+    "BLACK VOICES": "IDENTITY & VOICES",
+    "LATINO VOICES": "IDENTITY & VOICES",
+    "QUEER VOICES": "IDENTITY & VOICES",
+    "RELIGION": "IDENTITY & VOICES",
+    "WOMEN": "IDENTITY & VOICES"
+  }
+}

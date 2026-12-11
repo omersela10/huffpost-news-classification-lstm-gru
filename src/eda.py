@@ -16,6 +16,7 @@ import seaborn as sns
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from src.data import load_raw
 from src.preprocess import _stopword_set, build_text, preprocess
 
 # --------------------------------------------------------------------------
@@ -23,12 +24,8 @@ from src.preprocess import _stopword_set, build_text, preprocess
 # --------------------------------------------------------------------------
 
 def load_dataset(path: str | Path) -> pd.DataFrame:
-    """Read the JSON Lines file; row_id = line number (stable key for splits)."""
-    df = pd.read_json(path, lines=True)
-    df.insert(0, "row_id", np.arange(len(df)))
-    for col in ("headline", "short_description", "authors", "category", "link"):
-        df[col] = df[col].fillna("").astype(str)
-    return df
+    """Same as src.data.load_raw (kept so the EDA notebook reads naturally)."""
+    return load_raw(path)
 
 
 def quality_report(df: pd.DataFrame) -> pd.DataFrame:
@@ -174,13 +171,13 @@ def top_words_by_category(df: pd.DataFrame, n: int = 10,
     return pd.DataFrame({"top words": out})
 
 
-def category_tfidf(df: pd.DataFrame, n: int = 10, min_df: int = 2):
+def category_tfidf(df: pd.DataFrame, n: int = 10, min_df: int = 2, col: str = "category"):
     """Class-level TF-IDF: each category = one document of all its articles.
 
     Returns (top terms per category, category x category cosine similarity).
     The similarity matrix is one of the views used for the category merge.
     """
-    docs = df.groupby("category").tokens.apply(
+    docs = df.groupby(col).tokens.apply(
         lambda lists: " ".join(t for tokens in lists for t in tokens if _is_word(t)))
     vec = TfidfVectorizer(stop_words=sorted(_stopword_set()), min_df=min_df,
                           sublinear_tf=True, token_pattern=r"\S+")
