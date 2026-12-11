@@ -6,7 +6,7 @@
       "members": [
         "POLITICS"
       ],
-      "reason": "The largest original category (17.0%) on its own; already at the upper balance bound, so nothing is added."
+      "reason": "The largest original category (17.0%) on its own. It is already at the upper balance bound, so nothing is added."
     },
     "LIFESTYLE": {
       "members": [
@@ -17,7 +17,7 @@
         "TASTE",
         "HOME & LIVING"
       ],
-      "reason": "Consumer lifestyle topics. STYLE / STYLE & BEAUTY and FOOD & DRINK / TASTE are the same section renamed over time; TRAVEL and HOME & LIVING join them in the combined clustering."
+      "reason": "Consumer lifestyle topics. STYLE / STYLE & BEAUTY and FOOD & DRINK / TASTE are the same section renamed over time. TRAVEL and HOME & LIVING join them in the combined clustering."
     },
     "ENTERTAINMENT & ARTS": {
       "members": [
@@ -28,7 +28,7 @@
         "ARTS & CULTURE",
         "CULTURE & ARTS"
       ],
-      "reason": "Culture and entertainment. COMEDY-ENTERTAINMENT is close in all three views; the three ARTS categories are one section renamed over time; SPORTS clusters with them."
+      "reason": "Culture and entertainment. COMEDY-ENTERTAINMENT is close in all three views. The three ARTS categories are one section renamed over time, and SPORTS clusters with them."
     },
     "WELLNESS & HEALTH": {
       "members": [
@@ -36,7 +36,7 @@
         "HEALTHY LIVING",
         "FIFTY"
       ],
-      "reason": "WELLNESS / HEALTHY LIVING is one of the two closest pairs in all three views (one section renamed in 2014); FIFTY (midlife health) is confused with WELLNESS by the classifier."
+      "reason": "WELLNESS / HEALTHY LIVING is one of the two closest pairs in all three views (one section renamed in 2014). FIFTY (midlife health) is confused with WELLNESS by the classifier."
     },
     "WORLD & U.S. NEWS": {
       "members": [
@@ -50,7 +50,7 @@
         "IMPACT",
         "GOOD NEWS"
       ],
-      "reason": "Hard news. The WORLDPOST names are one section renamed over time (meaning similarity 0.98 with WORLD NEWS); CRIME is close to U.S. NEWS; small news sections (MEDIA, WEIRD NEWS, IMPACT, GOOD NEWS, each <3%) join here."
+      "reason": "Hard news. The WORLDPOST names are one section renamed over time (meaning similarity 0.98 with WORLD NEWS). CRIME is close to U.S. NEWS. Small news sections (MEDIA, WEIRD NEWS, IMPACT, GOOD NEWS, each <3%) join here."
     },
     "FAMILY & RELATIONSHIPS": {
       "members": [
@@ -59,7 +59,7 @@
         "WEDDINGS",
         "DIVORCE"
       ],
-      "reason": "Family life. PARENTING / PARENTS is one section renamed over time; WEDDINGS and DIVORCE cluster with it."
+      "reason": "Family life. PARENTING / PARENTS is one section renamed over time. WEDDINGS and DIVORCE cluster with it."
     },
     "BUSINESS, SCIENCE, TECH & EDUCATION": {
       "members": [
@@ -72,7 +72,7 @@
         "COLLEGE",
         "EDUCATION"
       ],
-      "reason": "BUSINESS-MONEY is close in all three views; ENVIRONMENT / GREEN is one section renamed; COLLEGE-EDUCATION (meaning similarity 0.82) clusters with BUSINESS / MONEY / TECH, not with family topics, which also lifts this class from 7.7% to 8.7%."
+      "reason": "BUSINESS-MONEY is close in all three views. ENVIRONMENT / GREEN is one section renamed. COLLEGE-EDUCATION (meaning similarity 0.82) clusters with BUSINESS / MONEY / TECH, not with family topics, which also lifts this class from 7.7% to 8.7%."
     },
     "IDENTITY & VOICES": {
       "members": [

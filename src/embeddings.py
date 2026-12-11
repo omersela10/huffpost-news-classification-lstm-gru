@@ -6,7 +6,7 @@ import numpy as np
 
 
 def load_glove(path: str | Path, words: set[str] | None = None) -> dict[str, np.ndarray]:
-    """Read GloVe vectors; with `words`, keep only those words (fast, small)."""
+    """Read GloVe vectors. With `words`, keep only those words (fast, small)."""
     vectors = {}
     with open(path, encoding="utf-8") as f:
         for line in f:

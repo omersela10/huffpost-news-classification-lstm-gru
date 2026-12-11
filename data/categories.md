@@ -47,5 +47,5 @@
 | 41 | CULTURE & ARTS | 1,074 | 0.51% |
 | 42 | EDUCATION | 1,014 | 0.48% |
 
-Note: the assignment says 41 categories; this HuggingFace version (2022) has 42. `U.S. NEWS` is the extra one and only covers 2022 articles.
+Note: the assignment says 41 categories, but this HuggingFace version (2022) has 42. `U.S. NEWS` is the extra one and only covers 2022 articles.
 Several pairs look like duplicates: `WORLDPOST`/`THE WORLDPOST`, `ARTS`/`ARTS & CULTURE`/`CULTURE & ARTS`, `PARENTING`/`PARENTS`, `STYLE`/`STYLE & BEAUTY`, `TASTE`/`FOOD & DRINK`, `GREEN`/`ENVIRONMENT`.

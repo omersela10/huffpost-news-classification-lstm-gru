@@ -21,7 +21,7 @@ Tested on:
 - Windows 11, Python 3.12, CPU only (no NVIDIA GPU): environment check, tests
   and `notebooks/01_eda.ipynb` run with no errors
 
-Disk: the embeddings are a ~2.6 GB download and ~5.9 GB extracted; keeping both
+Disk: the embeddings are a ~2.6 GB download and ~5.9 GB extracted. Keeping both
 needs ~8.5 GB (use `--delete-archives`, see step 4, to keep only ~5.9 GB).
 
 ### Linux / macOS
@@ -77,6 +77,19 @@ Windows notes:
   `torch==2.11.0+cu128`, so `pip install -r requirements-lock.txt` fails on Windows.
 - If `check_env.py` says `no GPU` on a PC that has an NVIDIA card, update the
   NVIDIA driver, then re-install torch from the `cu128` index.
+
+## Train / validation / test split
+
+The split is fixed and committed in `data/splits/split.csv` (`row_id`, `split`): 80 / 10 / 10 %,
+seed 42, stratified by the original category, articles with the same headline in the same part.
+Every model trains on `train`, compares settings on `val`, and uses `test` only for the final
+results. It was made once with `scripts/make_split.py`. To verify it on your PC:
+
+```bash
+python scripts/make_split.py --check
+```
+
+`notebooks/03_split.ipynb` shows the checks and the baseline score on validation.
 
 ## Tests
 

@@ -8,7 +8,7 @@ Usage:
 
 Files that already exist are skipped, so the script is safe to re-run.
 With --delete-archives the .zip / .gz is removed once every file in it is
-extracted; a later re-run then skips the download because the extracted
+extracted. A later re-run then skips the download because the extracted
 files are already there.
 """
 
@@ -111,7 +111,7 @@ def main() -> None:
                         help="delete each .zip / .gz after extracting it (frees ~2.6 GB)")
     args = parser.parse_args()
     if args.no_extract and args.delete_archives:
-        parser.error("--delete-archives needs extraction; drop --no-extract")
+        parser.error("--delete-archives needs extraction, so drop --no-extract")
 
     args.out.mkdir(parents=True, exist_ok=True)
     for name in args.names:

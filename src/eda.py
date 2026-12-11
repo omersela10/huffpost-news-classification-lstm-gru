@@ -1,6 +1,6 @@
 """Exploratory data analysis (EDA): one function per analysis.
 
-Analysis functions return DataFrames / dicts (numbers for the report);
+Analysis functions return DataFrames / dicts (numbers for the report).
 plot_* functions return a matplotlib Figure. save_fig writes figures to
 results/figures/eda/. The final notebook imports these instead of copying code.
 """

@@ -26,7 +26,7 @@ _CHAR_MAP = str.maketrans({
 })
 _URL_RE = re.compile(r"https?://\S+|\bwww\.[\w-]+\.\S+")
 _SPACE_RE = re.compile(r"\s+")
-# An opening single quote ('SNL', 'Hamilton') is split off; a quote inside a
+# An opening single quote ('SNL', 'Hamilton') is split off, but a quote inside a
 # word (trump's, isn't) is left for the tokenizer to split as 's / n't.
 _OPEN_QUOTE_RE = re.compile(r"(^|[\s(\[\"])'(?=\w)")
 
