@@ -14,7 +14,7 @@ import pandas as pd
 df = pd.read_json("data/news_category_dataset.json", lines=True)
 ```
 
-## Setup (M0)
+## Setup
 
 Tested on:
 - Ubuntu, Python 3.12, NVIDIA RTX 5060 (CUDA 12.8)
@@ -90,6 +90,22 @@ python scripts/make_split.py --check
 ```
 
 `notebooks/03_split.ipynb` shows the checks and the baseline score on validation.
+
+## Training a model
+
+All settings are in `configs/base.yaml`, and every one of them can be changed on the
+command line:
+
+```bash
+python scripts/run_experiment.py                                    # GRU, default settings
+python scripts/run_experiment.py --cell_type lstm --hidden_size 256 --lr 0.0005
+python scripts/run_experiment.py --quick true                       # small sample, ~1 min on CPU
+```
+
+Each run adds one row to `results/runs_gru.csv` or `results/runs_lstm.csv` (settings,
+validation scores, time), saves its learning curve in `results/history/` and its best
+model in `checkpoints/`. The test part is scored only with `--evaluate_test true`, for the
+final chosen models. A GPU is used when there is one, otherwise the CPU.
 
 ## Tests
 
