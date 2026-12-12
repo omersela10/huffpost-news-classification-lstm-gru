@@ -1,0 +1,15 @@
+network,vectors,run_name,seed,val macro-F1,val accuracy,coverage,best epoch,epochs,s / epoch,trainable params
+GRU,GloVe,exp_gru_l2_h512_d0.5_plateau_p4,42,0.7474,0.7662,0.9086,16,20,37.2,8758444
+GRU,GloVe,exp_gru_l2_h512_d0.5_plateau_p4_seed1,1,0.7494,0.7678,0.9086,15,19,37.2,8758444
+GRU,GloVe,exp_gru_l2_h512_d0.5_plateau_p4_seed2,2,0.7482,0.7673,0.9086,11,15,37.3,8758444
+GRU,own Word2Vec,exp_gru_l2_h512_d0.5_plateau_p4_own-w2v-300d,42,0.7436,0.7622,1.0,13,17,37.1,7233844
+GRU,own Word2Vec,exp_gru_l2_h512_d0.5_plateau_p4_own-w2v-300d_seed1,1,0.7465,0.7645,1.0,15,19,37.0,7233844
+GRU,own Word2Vec,exp_gru_l2_h512_d0.5_plateau_p4_own-w2v-300d_seed2,2,0.7456,0.7635,1.0,24,28,37.1,7233844
+GRU,random,exp_gru_l2_h512_d0.5_plateau_p4_random_dim300,42,0.7295,0.7502,0.0,16,20,36.9,23906344
+LSTM,GloVe,exp_lstm_l3_h512_d0.5_plateau_p4,42,0.7525,0.7713,0.9086,11,15,73.5,17466540
+LSTM,GloVe,exp_lstm_l3_h512_d0.5_plateau_p4_seed1,1,0.754,0.7715,0.9086,9,13,73.3,17466540
+LSTM,GloVe,exp_lstm_l3_h512_d0.5_plateau_p4_seed2,2,0.7517,0.7696,0.9086,11,15,73.3,17466540
+LSTM,own Word2Vec,exp_lstm_l3_h512_d0.5_plateau_p4_own-w2v-300d,42,0.7519,0.7691,1.0,13,17,73.3,15941940
+LSTM,own Word2Vec,exp_lstm_l3_h512_d0.5_plateau_p4_own-w2v-300d_seed1,1,0.7517,0.77,1.0,16,20,73.4,15941940
+LSTM,own Word2Vec,exp_lstm_l3_h512_d0.5_plateau_p4_own-w2v-300d_seed2,2,0.7484,0.7644,1.0,16,20,73.4,15941940
+LSTM,random,exp_lstm_l3_h512_d0.5_plateau_p4_random_dim300,42,0.7349,0.7541,0.0,19,23,73.2,32614440
