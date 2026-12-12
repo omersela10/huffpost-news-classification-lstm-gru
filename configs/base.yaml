@@ -39,7 +39,7 @@ max_epochs: 10
 patience: 2                      # early stopping on validation macro-F1
 lr_scheduler: none               # none | plateau (lower the lr when val macro-F1 stalls)
 lr_factor: 0.5                   # plateau: new lr = lr * lr_factor
-lr_patience: 1                   # plateau: epochs without gain before lowering
+lr_patience: 1                   # plateau: lower after more than this many epochs without gain
 grad_clip: 1.0
 class_weights: false
 seed: 42
