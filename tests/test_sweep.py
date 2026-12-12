@@ -165,3 +165,44 @@ def test_retrain_keeps_the_pilot_base_run(monkeypatch):
     monkeypatch.setattr(sweep, "prepare_data", lambda cfg: None)
     sweep.run_all(some, retrain=True)
     assert calls == {base_name: False, "exp_gru_lr_0.01": True}
+
+
+def test_run_steps_runs_all_4_steps_once(project, monkeypatch):  # noqa: F811
+    settings = {k: v for k, v in project.items() if k not in ("run_name", "cell_type")}
+    monkeypatch.setattr(sweep, "BASE", {**settings, "max_epochs": 2})
+    monkeypatch.setattr(sweep, "PLAN", [("hidden_size", [8])])
+    monkeypatch.setattr(sweep, "SEEDS", [1])
+    monkeypatch.setattr(sweep, "GRID", dict(num_layers=[2], hidden_size=[8], dropout=[0.3]))
+    monkeypatch.setattr(sweep, "SCHEDULES", [dict(patience=3)])
+    monkeypatch.setattr(sweep, "FINAL_SEEDS", [1])
+    configs, results = sweep.run_steps("lstm")
+    table = sweep.sweep_table(configs, results)
+    assert set(table.parameter) >= {"base", "hidden_size", "grid", "schedule"}
+    start = sweep.best_run(table[~table.parameter.isin(["seed", "final seed"])])
+    assert set(sweep.final_seed_configs(configs[start][2])) <= set(results)
+    assert (table.parameter == "seed").sum() == 1            # step 1's seed run keeps its step
+    assert set(configs) == set(results)
+
+    trained = []
+    monkeypatch.setattr(experiments, "train", lambda *a, **k: trained.append(1))
+    again, _ = sweep.run_steps("lstm")
+    assert list(again) == list(configs) and not trained
+
+
+def test_run_steps_base_run_best_reuses_its_seed_runs(project, monkeypatch):  # noqa: F811
+    # when the base run stays the best, its final seeds are the seed runs of step 1
+    settings = {k: v for k, v in project.items() if k not in ("run_name", "cell_type")}
+    monkeypatch.setattr(sweep, "BASE", {**settings, "max_epochs": 2})
+    monkeypatch.setattr(sweep, "PLAN", [("hidden_size", [8])])
+    monkeypatch.setattr(sweep, "SEEDS", [1])
+    monkeypatch.setattr(sweep, "GRID", dict(num_layers=[2], hidden_size=[8], dropout=[0.3]))
+    monkeypatch.setattr(sweep, "SCHEDULES", [dict(patience=3)])
+    monkeypatch.setattr(sweep, "FINAL_SEEDS", [1])
+    base = sweep.run_name("lstm")
+    monkeypatch.setattr(sweep, "best_run", lambda table: base)
+    configs, results = sweep.run_steps("lstm")
+    table = sweep.sweep_table(configs, results)
+    final = sweep.final_seed_configs(configs[base][2])
+    assert set(final) <= set(results) and set(configs) == set(results)
+    assert (table.parameter == "final seed").sum() == 0      # nothing trained twice
+    assert set(table.loc[table.run_name.isin(final), "parameter"]) == {"seed"}

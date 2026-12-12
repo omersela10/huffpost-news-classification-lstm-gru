@@ -113,6 +113,9 @@ there is one, otherwise the CPU.
   with its cost.
 - `notebooks/06_gru_experiments.ipynb`: the GRU hyperparameter experiments, one setting at a
   time from the base run (the plan is in `src/sweep.py`).
+- `notebooks/07_lstm_experiments.ipynb`: the same experiments for the LSTM.
+- `notebooks/08_gru_vs_lstm.ipynb`: the two networks compared, setting by setting and best run
+  against best run, with what each costs.
 
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.

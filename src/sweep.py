@@ -49,7 +49,9 @@ QUICK_SEEDS = [1]
 # so the two networks can be compared run by run.
 GRID = dict(num_layers=[2, 3], hidden_size=[256, 512], dropout=[0.3, 0.5])
 # Step 3: the training schedule. plateau = halve the learning rate when validation macro-F1 has
-# not improved for 1 epoch. patience = epochs without gain before stopping.
+# not improved for 2 epochs in a row (lr_patience 1 = one epoch of grace). patience = epochs
+# without gain before stopping. With patience 2 the run stops at the same moment the rate would
+# be halved, so plateau alone changes nothing, it needs patience 4.
 SCHEDULES = [dict(patience=4), dict(lr_scheduler="plateau"),
              dict(lr_scheduler="plateau", patience=4)]
 # Step 4: the best model with more seeds.
@@ -169,6 +171,27 @@ def run_all(configs: dict, retrain: bool = False, verbose: bool = False) -> dict
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
     return results
+
+
+def run_steps(net: str, quick: bool = False, retrain: bool = False) -> tuple[dict, dict]:
+    """All 4 steps of one network, as its notebook runs them: step 1, the grid, the schedules on
+    the best run of steps 1-2, the final seeds of the best run of steps 1-3 (seed runs are never
+    chosen as the best). Returns (configs, results) of every run. A run that an earlier step
+    already did keeps the step it was done in, final_seed_configs of the best run lists its
+    final seeds."""
+    configs = sweep_configs(net, quick)
+    results = run_all(configs, retrain)
+
+    def best_start() -> dict:
+        table = sweep_table(configs, results)
+        return configs[best_run(table[~table.parameter.isin(["seed", "final seed"])])][2]
+
+    for make in (lambda: grid_configs(net, quick), lambda: schedule_configs(best_start()),
+                 lambda: final_seed_configs(best_start())):
+        step_configs = {n: c for n, c in make().items() if n not in configs}   # a reused run keeps its step
+        results.update(run_all(step_configs, retrain))
+        configs.update(step_configs)
+    return configs, results
 
 
 def sweep_table(configs: dict, results: dict) -> pd.DataFrame:

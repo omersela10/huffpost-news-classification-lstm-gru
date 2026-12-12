@@ -1,0 +1,37 @@
+network,parameter,value,run_name,val macro-F1,val accuracy,best epoch,epochs,s / epoch,train min,GPU memory MB,trainable params,vs base
+LSTM,base,,pilot_lstm_glove300,0.7364,0.7541,10,12,8.6,1.72,,1967276,0.0
+LSTM,hidden_size,64,exp_lstm_hidden_size_64,0.7309,0.7493,10,12,8.3,1.66,364.0,1713324,-0.0055
+LSTM,hidden_size,256,exp_lstm_hidden_size_256,0.7418,0.7597,7,9,11.1,1.67,510.0,2671788,0.0054
+LSTM,hidden_size,512,exp_lstm_hidden_size_512,0.7376,0.7566,8,10,20.4,3.4,807.0,4867244,0.0012
+LSTM,num_layers,2,exp_lstm_num_layers_2,0.7438,0.7624,12,14,10.5,2.46,464.0,2362540,0.0074
+LSTM,num_layers,3,exp_lstm_num_layers_3,0.7387,0.7575,10,12,13.3,2.67,545.0,2757804,0.0023
+LSTM,bidirectional,False,exp_lstm_bidirectional_False,0.7344,0.7541,11,13,6.6,1.44,328.0,1746092,-0.002
+LSTM,dropout,0.0,exp_lstm_dropout_0.0,0.7272,0.7441,7,9,8.0,1.2,392.0,1967276,-0.0092
+LSTM,dropout,0.5,exp_lstm_dropout_0.5,0.7295,0.7491,10,12,8.2,1.65,392.0,1967276,-0.0069
+LSTM,lr,0.01,exp_lstm_lr_0.01,0.7124,0.7341,5,7,8.2,0.95,392.0,1967276,-0.024
+LSTM,lr,0.0003,exp_lstm_lr_0.0003,0.7251,0.7439,14,16,8.2,2.18,392.0,1967276,-0.0113
+LSTM,batch_size,64,exp_lstm_batch_size_64,0.7373,0.7545,8,10,26.4,4.4,328.0,1967276,0.0009
+LSTM,batch_size,512,exp_lstm_batch_size_512,0.7371,0.755,14,16,5.7,1.52,512.0,1967276,0.0007
+LSTM,freeze_embeddings,False,exp_lstm_freeze_embeddings_False,0.7343,0.753,3,5,7.9,0.66,392.0,17115176,-0.0021
+LSTM,max_len,32,exp_lstm_max_len_32,0.7292,0.7482,10,12,6.6,1.32,359.0,1967276,-0.0072
+LSTM,max_len,128,exp_lstm_max_len_128,0.7375,0.7564,10,12,9.1,1.83,406.0,1967276,0.0011
+LSTM,pooling,mean,exp_lstm_pooling_mean,0.7368,0.7566,11,13,14.3,3.09,392.0,1967276,0.0004
+LSTM,pooling,max,exp_lstm_pooling_max,0.7412,0.759,14,16,14.1,3.77,392.0,1967276,0.0048
+LSTM,remove_stopwords,True,exp_lstm_remove_stopwords_True,0.733,0.7523,11,13,7.3,1.59,360.0,1967276,-0.0034
+LSTM,class_weights,True,exp_lstm_class_weights_True,0.734,0.7493,12,14,8.1,1.9,392.0,1967276,-0.0024
+LSTM,use_description,False,exp_lstm_use_description_False,0.6993,0.7214,11,13,4.6,1.01,215.0,954776,-0.0371
+LSTM,seed,1,exp_lstm_seed_1,0.7303,0.7489,6,8,8.1,1.08,392.0,1967276,-0.0061
+LSTM,seed,2,exp_lstm_seed_2,0.7355,0.7529,11,13,8.2,1.77,392.0,1967276,-0.0009
+LSTM,grid,"num_layers=2, hidden_size=256",exp_lstm_l2_h256,0.7425,0.7609,10,12,18.7,3.75,679.0,4248748,0.0061
+LSTM,grid,"num_layers=2, hidden_size=256, dropout=0.5",exp_lstm_l2_h256_d0.5,0.7417,0.7611,7,9,18.7,2.81,679.0,4248748,0.0053
+LSTM,grid,"num_layers=2, hidden_size=512",exp_lstm_l2_h512,0.7439,0.7621,6,8,47.3,6.3,1187.0,11166892,0.0075
+LSTM,grid,"num_layers=2, hidden_size=512, dropout=0.5",exp_lstm_l2_h512_d0.5,0.7448,0.7643,6,8,47.2,6.29,1187.0,11166892,0.0084
+LSTM,grid,"num_layers=3, hidden_size=256",exp_lstm_l3_h256,0.7429,0.7611,7,9,26.9,4.03,850.0,5825708,0.0065
+LSTM,grid,"num_layers=3, hidden_size=256, dropout=0.5",exp_lstm_l3_h256_d0.5,0.7478,0.7674,12,14,26.8,6.26,850.0,5825708,0.0114
+LSTM,grid,"num_layers=3, hidden_size=512",exp_lstm_l3_h512,0.7452,0.7622,6,8,73.6,9.81,1569.0,17466540,0.0088
+LSTM,grid,"num_layers=3, hidden_size=512, dropout=0.5",exp_lstm_l3_h512_d0.5,0.7486,0.7663,7,9,73.4,11.01,1569.0,17466540,0.0122
+LSTM,schedule,"num_layers=3, hidden_size=512, dropout=0.5, patience=4",exp_lstm_l3_h512_d0.5_p4,0.7515,0.7703,10,14,73.9,17.23,1569.0,17466540,0.0151
+LSTM,schedule,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau",exp_lstm_l3_h512_d0.5_plateau,0.7486,0.7663,7,9,73.6,11.04,1569.0,17466540,0.0122
+LSTM,schedule,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",exp_lstm_l3_h512_d0.5_plateau_p4,0.7525,0.7713,11,15,73.5,18.36,1569.0,17466540,0.0161
+LSTM,final seed,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4, seed=1",exp_lstm_l3_h512_d0.5_plateau_p4_seed1,0.754,0.7715,9,13,73.3,15.88,1552.0,17466540,0.0176
+LSTM,final seed,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4, seed=2",exp_lstm_l3_h512_d0.5_plateau_p4_seed2,0.7517,0.7696,11,15,73.3,18.33,1553.0,17466540,0.0153
