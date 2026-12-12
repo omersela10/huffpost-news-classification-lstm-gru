@@ -15,7 +15,7 @@ CHOICES = {
     "lr_scheduler": ("none", "plateau"),
     "device": ("auto", "cpu", "cuda", "mps"),
     "embedding": ("glove-6b-50d", "glove-6b-100d", "glove-6b-200d", "glove-6b-300d",
-                  "word2vec-google-news", "random"),
+                  "word2vec-google-news", "own-w2v-300d", "own-w2v-100d", "random"),
 }
 # Keys whose default is null: the type they take when given.
 NULLABLE_TYPES = {"run_name": str}

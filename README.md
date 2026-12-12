@@ -118,6 +118,8 @@ there is one, otherwise the CPU.
   against best run, with what each costs.
 - `notebooks/09_test_evaluation.ipynb`: the final models of both networks scored once on the test
   part, next to the base runs and a TF-IDF baseline, with how sure each difference is.
+- `notebooks/10_own_embeddings.ipynb`: our own Word2Vec vectors, trained on the train articles,
+  against GloVe and random vectors in the final models.
 
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.

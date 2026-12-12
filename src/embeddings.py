@@ -34,6 +34,30 @@ EMBEDDING_FILES = {
     "word2vec-google-news": "GoogleNews-vectors-negative300.bin",
 }
 
+# Our own Word2Vec (src/own_embeddings.py), trained on the train part and saved in the GloVe text
+# format. own-w2v-100d is the small version for QUICK runs. Skip-gram (sg=1) learns better vectors
+# for rare words than CBOW, which matters for the many names in news. The seed is fixed, so all
+# seeds of a network read the same vectors.
+OWN_DIMS = {"own-w2v-300d": 300, "own-w2v-100d": 100}
+OWN_W2V = dict(sg=1, window=5, negative=5, epochs=10, sample=1e-3, seed=42)
+# the settings that change the train text, and so the vectors
+OWN_DATA_KEYS = ("data_path", "split_path", "mapping_path", "use_description", "lowercase",
+                 "remove_stopwords", "min_freq", "quick", "quick_fraction")
+
+
+def own_vectors_path(cfg: dict) -> Path:
+    """The file of our vectors for this config. Its name holds a short hash of every setting the
+    vectors depend on, so vectors of other settings are never read by mistake. In QUICK mode the
+    seed picks the sample of articles, so it is part of the name too."""
+    import hashlib
+
+    from src.dataset import resolve
+
+    keys = OWN_DATA_KEYS + (("seed",) if cfg["quick"] else ())
+    settings = [(k, str(cfg[k])) for k in keys] + sorted((k, str(v)) for k, v in OWN_W2V.items())
+    digest = hashlib.sha1(repr((OWN_DIMS[cfg["embedding"]], settings)).encode()).hexdigest()[:8]
+    return resolve(cfg["embeddings_dir"]) / f"own_word2vec_{OWN_DIMS[cfg['embedding']]}d_{digest}.txt"
+
 
 def _variants(word: str) -> list[str]:
     """Spellings to look up. Word2Vec is case-sensitive, our tokens may be lowercase."""
@@ -67,8 +91,15 @@ def load_word2vec(path: str | Path, words: set[str] | None = None) -> dict[str, 
     return vectors
 
 
-def load_vectors(name: str, embeddings_dir: str | Path, words: set[str]) -> dict[str, np.ndarray]:
-    """Pre-trained vectors for `words` (and their case variants)."""
+def load_vectors(name: str, embeddings_dir: str | Path, words: set[str],
+                 path: str | Path | None = None) -> dict[str, np.ndarray]:
+    """Pre-trained vectors for `words` (and their case variants). Our own vectors need their path
+    (own_vectors_path)."""
+    if name in OWN_DIMS:
+        if path is None or not Path(path).exists():
+            raise FileNotFoundError(f"{path} not found. Train it with "
+                                    "src.own_embeddings.ensure_own_vectors (notebook 10_own_embeddings)")
+        return load_glove(path, {v for w in words for v in _variants(w)})
     path = Path(embeddings_dir) / EMBEDDING_FILES[name]
     if not path.exists():
         raise FileNotFoundError(f"{path} not found. Download it with: "

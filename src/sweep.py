@@ -62,7 +62,7 @@ QUICK_FINAL_SEEDS = [1]
 
 # Short names of the settings in run names, in this order (other settings by their full name).
 SHORT = {"num_layers": "l", "hidden_size": "h", "dropout": "d", "lr_scheduler": "",
-         "patience": "p", "seed": "seed"}
+         "patience": "p", "embedding": "", "embedding_dim": "dim", "seed": "seed"}
 
 
 def run_name(net: str, param: str | None = None, value=None, quick: bool = False) -> str:

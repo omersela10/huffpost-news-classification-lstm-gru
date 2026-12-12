@@ -15,7 +15,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from src.dataset import DATA_KEYS, PreparedData, collate, prepare_data, resolve
-from src.embeddings import build_embedding_matrix, load_vectors
+from src.embeddings import OWN_DIMS, build_embedding_matrix, load_vectors, own_vectors_path
 from src.evaluate import scores
 from src.models import RNNClassifier
 
@@ -75,7 +75,9 @@ def build_model(cfg: dict, data: PreparedData) -> tuple[RNNClassifier, float]:
     if cfg["embedding"] == "random":
         weights, coverage, dim = None, 0.0, cfg["embedding_dim"]
     else:
-        vectors = load_vectors(cfg["embedding"], resolve(cfg["embeddings_dir"]), set(data.vocab.itos))
+        # our own vectors are found by their settings (own_vectors_path)
+        extra = {"path": own_vectors_path(cfg)} if cfg["embedding"] in OWN_DIMS else {}
+        vectors = load_vectors(cfg["embedding"], resolve(cfg["embeddings_dir"]), set(data.vocab.itos), **extra)
         if not vectors:
             raise ValueError(f"no word of the vocabulary was found in {cfg['embedding']}")
         dim = len(next(iter(vectors.values())))

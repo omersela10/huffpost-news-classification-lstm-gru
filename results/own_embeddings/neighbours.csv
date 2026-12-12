@@ -1,0 +1,10 @@
+word,train count,"nearest, own-w2v-300d","nearest, glove-6b-300d"
+trump,15934,"donald, post-debate, wiretap, presumptive, trump-style, unhinged","ivana, melania, casino, hilton, trumps, ivanka"
+obama,3078,"barack, michelle, president, trump-proof, second-term, pfeiffer","barack, mccain, bush, clinton, hillary, kerry"
+brexit,161,"farage, eu, theresa, referendum, boris, syriza",(no vector)
+covid,58,"std, fungal, mandates, pandemrix, clogging, takers",(no vector)
+selfie,160,"evie, photobomb, dance-off, mini-me, awwww, quinceañera",(no vector)
+tesla,76,"elon, musk, solarcity, equifax, autopilot, vroom","roadster, motors, musk, coil, volt, edison"
+oscar,436,"emmy, oscars, shue, globes, oscar-nominated, razzie","oscars, nominations, nominated, emmy, nomination, winner"
+yoga,867,"trauma-sensitive, mindfulness, bikram, asana, mat, tai","meditation, pilates, aerobics, massage, qigong, meditative"
+wedding,2852,"brides, nuptials, bride, weddings, planner, groom","bride, weddings, birthday, dinner, couple, marriage"

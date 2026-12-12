@@ -1,0 +1,3 @@
+vectors,vocabulary words,with a vector,share of words,share of train tokens
+own-w2v-300d,55574,55574,1.0,1.0
+glove-6b-300d,55574,50492,0.9086,0.996
