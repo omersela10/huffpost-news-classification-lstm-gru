@@ -1,0 +1,13 @@
+run_name,val macro-F1 saved,val macro-F1 again
+pilot_gru_glove300,0.7373,0.7373
+exp_gru_seed_1,0.7341,0.7341
+exp_gru_seed_2,0.7358,0.7358
+exp_gru_l2_h512_d0.5_plateau_p4,0.7474,0.7474
+exp_gru_l2_h512_d0.5_plateau_p4_seed1,0.7494,0.7494
+exp_gru_l2_h512_d0.5_plateau_p4_seed2,0.7482,0.7482
+pilot_lstm_glove300,0.7364,0.7364
+exp_lstm_seed_1,0.7303,0.7303
+exp_lstm_seed_2,0.7355,0.7355
+exp_lstm_l3_h512_d0.5_plateau_p4,0.7525,0.7525
+exp_lstm_l3_h512_d0.5_plateau_p4_seed1,0.754,0.754
+exp_lstm_l3_h512_d0.5_plateau_p4_seed2,0.7517,0.7517

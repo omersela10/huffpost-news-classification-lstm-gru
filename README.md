@@ -116,6 +116,8 @@ there is one, otherwise the CPU.
 - `notebooks/07_lstm_experiments.ipynb`: the same experiments for the LSTM.
 - `notebooks/08_gru_vs_lstm.ipynb`: the two networks compared, setting by setting and best run
   against best run, with what each costs.
+- `notebooks/09_test_evaluation.ipynb`: the final models of both networks scored once on the test
+  part, next to the base runs and a TF-IDF baseline, with how sure each difference is.
 
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.
