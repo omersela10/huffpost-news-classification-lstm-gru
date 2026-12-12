@@ -1,0 +1,13 @@
+network,group,run_name,seed,settings,val macro-F1,val accuracy,test macro-F1,test accuracy,test examples,test - val
+GRU,base,pilot_gru_glove300,42,base,0.7373,0.7559,0.743,0.76,20979,0.0057
+GRU,base,exp_gru_seed_1,1,base,0.7341,0.7528,0.7382,0.7545,20979,0.0041
+GRU,base,exp_gru_seed_2,2,base,0.7358,0.7544,0.7419,0.7584,20979,0.0061
+GRU,best,exp_gru_l2_h512_d0.5_plateau_p4,42,"num_layers=2, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.7474,0.7662,0.7543,0.7705,20979,0.0069
+GRU,best,exp_gru_l2_h512_d0.5_plateau_p4_seed1,1,"num_layers=2, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.7494,0.7678,0.7522,0.7687,20979,0.0028
+GRU,best,exp_gru_l2_h512_d0.5_plateau_p4_seed2,2,"num_layers=2, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.7482,0.7673,0.7554,0.7717,20979,0.0072
+LSTM,base,pilot_lstm_glove300,42,base,0.7364,0.7541,0.745,0.7616,20979,0.0086
+LSTM,base,exp_lstm_seed_1,1,base,0.7303,0.7489,0.7327,0.7497,20979,0.0024
+LSTM,base,exp_lstm_seed_2,2,base,0.7355,0.7529,0.7407,0.7569,20979,0.0052
+LSTM,best,exp_lstm_l3_h512_d0.5_plateau_p4,42,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.7525,0.7713,0.7612,0.7773,20979,0.0087
+LSTM,best,exp_lstm_l3_h512_d0.5_plateau_p4_seed1,1,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.754,0.7715,0.7562,0.7725,20979,0.0022
+LSTM,best,exp_lstm_l3_h512_d0.5_plateau_p4_seed2,2,"num_layers=3, hidden_size=512, dropout=0.5, lr_scheduler=plateau, patience=4",0.7517,0.7696,0.7564,0.7724,20979,0.0047
