@@ -120,6 +120,8 @@ there is one, otherwise the CPU.
   part, next to the base runs and a TF-IDF baseline, with how sure each difference is.
 - `notebooks/10_own_embeddings.ipynb`: our own Word2Vec vectors, trained on the train articles,
   against GloVe and random vectors in the final models.
+- `notebooks/full_project.ipynb`: all 10 notebooks above in one, in the same order, with one
+  `QUICK` and one `RETRAIN` switch at the top for every model part.
 
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.
