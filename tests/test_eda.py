@@ -157,3 +157,22 @@ def test_compare_tokenizers():
     assert row["OOV tokens %"] == pytest.approx(100 / 3, abs=0.01)  # "b." missing
     assert row["distinct tokens"] == 3
     assert row["example"] == "x | y"
+
+
+def test_add_tokens_second_time_uses_the_cache(small_df, monkeypatch):
+    eda._TOKEN_CACHE.clear()
+    first = eda.add_tokens(small_df)
+    monkeypatch.setattr(eda, "preprocess", lambda *a, **k: pytest.fail("tokenized again"))
+    second = eda.add_tokens(small_df)
+    cols = ["tokens", "len_headline", "len_description", "len_text"]
+    assert first[cols].equals(second[cols])
+    eda._TOKEN_CACHE.clear()
+
+
+def test_add_tokens_cache_keeps_case_apart(small_df):
+    eda._TOKEN_CACHE.clear()
+    lower = eda.add_tokens(small_df, lowercase=True)
+    cased = eda.add_tokens(small_df, lowercase=False)
+    assert all(t == t.lower() for toks in lower.tokens for t in toks)
+    assert any(t != t.lower() for toks in cased.tokens for t in toks)
+    eda._TOKEN_CACHE.clear()

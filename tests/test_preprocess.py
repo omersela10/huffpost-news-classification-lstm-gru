@@ -76,3 +76,52 @@ def test_ellipsis_and_rare_invisible_characters():
     # chr() keeps the test readable: 0x2026 ellipsis, 0xfeff BOM, 0x200d zero-width joiner
     assert clean_text("wait" + chr(0x2026) + "now") == "wait ... now"
     assert clean_text(chr(0xfeff) + "a" + chr(0x200d) + "b") == "ab"
+
+
+class TestEnsureNltkData:
+    """A new PC has no NLTK data: it is downloaded once, only when missing."""
+
+    def _run(self, monkeypatch, present):
+        import src.preprocess as pp
+        downloaded = []
+
+        def find(path):
+            if path not in present:
+                raise LookupError(path)
+
+        def download(name, quiet):
+            downloaded.append(name)
+            present.add(dict(pp.NLTK_DATA)[name])
+            return True
+
+        monkeypatch.setattr(pp.nltk.data, "find", find)
+        monkeypatch.setattr(pp.nltk, "download", download)
+        pp.ensure_nltk_data.cache_clear()
+        try:
+            pp.ensure_nltk_data()
+            pp.ensure_nltk_data()          # cached: no second check or download
+        finally:
+            pp.ensure_nltk_data.cache_clear()
+        return downloaded
+
+    def test_missing_data_is_downloaded_once(self, monkeypatch):
+        assert self._run(monkeypatch, set()) == ["punkt_tab", "stopwords"]
+
+    def test_present_data_is_not_downloaded(self, monkeypatch):
+        import src.preprocess as pp
+        assert self._run(monkeypatch, {path for _, path in pp.NLTK_DATA}) == []
+
+    def test_failed_download_raises_a_clear_error(self, monkeypatch):
+        import src.preprocess as pp
+
+        def find(path):
+            raise LookupError(path)
+
+        monkeypatch.setattr(pp.nltk.data, "find", find)
+        monkeypatch.setattr(pp.nltk, "download", lambda name, quiet: False)
+        pp.ensure_nltk_data.cache_clear()
+        try:
+            with pytest.raises(RuntimeError, match="nltk.downloader punkt_tab"):
+                pp.ensure_nltk_data()
+        finally:
+            pp.ensure_nltk_data.cache_clear()
