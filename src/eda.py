@@ -83,13 +83,29 @@ def noise_report(texts: pd.Series) -> pd.DataFrame:
 # Tokens and lengths
 # --------------------------------------------------------------------------
 
+# (headline, description, lowercase) -> (tokens, headline length, description length).
+# The analysis parts tokenize the same articles again and again (~2 minutes each time on a
+# CPU): the second time an article is looked up here. The token lists are shared, never changed.
+_TOKEN_CACHE: dict = {}
+
+
+def _article_tokens(headline: str, description: str, lowercase: bool):
+    key = (headline, description, lowercase)
+    if key not in _TOKEN_CACHE:
+        _TOKEN_CACHE[key] = (preprocess(build_text(headline, description), lowercase=lowercase),
+                             len(preprocess(headline, lowercase)),
+                             len(preprocess(description, lowercase)))
+    return _TOKEN_CACHE[key]
+
+
 def add_tokens(df: pd.DataFrame, lowercase: bool = True) -> pd.DataFrame:
     """Add model text + tokens + token counts (headline, description, both)."""
     df = df.copy()
     df["text"] = [build_text(h, d) for h, d in zip(df.headline, df.short_description)]
-    df["tokens"] = [preprocess(t, lowercase=lowercase) for t in df.text]
-    df["len_headline"] = [len(preprocess(h, lowercase)) for h in df.headline]
-    df["len_description"] = [len(preprocess(d, lowercase)) for d in df.short_description]
+    found = [_article_tokens(h, d, lowercase) for h, d in zip(df.headline, df.short_description)]
+    df["tokens"] = [f[0] for f in found]
+    df["len_headline"] = [f[1] for f in found]
+    df["len_description"] = [f[2] for f in found]
     df["len_text"] = df.tokens.str.len()
     return df
 

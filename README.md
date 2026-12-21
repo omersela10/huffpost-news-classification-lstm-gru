@@ -39,7 +39,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
 #    (exact versions we tested with on Linux: requirements-lock.txt)
 
-# 3. NLTK data (tokenizer + stopwords)
+# 3. NLTK data (tokenizer + stopwords). Optional: the code downloads it when it is missing
 python -m nltk.downloader punkt_tab stopwords
 
 # 4. Pre-trained embeddings into embeddings/ (git-ignored, ~2.6 GB download)
@@ -122,6 +122,14 @@ there is one, otherwise the CPU.
   against GloVe and random vectors in the final models.
 - `notebooks/full_project.ipynb`: all 10 notebooks above in one, in the same order, with one
   `QUICK` and one `RETRAIN` switch at the top for every model part.
+
+The submission ZIP (`209230879_211564240_316539535.zip`) holds the full notebook and the report at
+the top (there the notebook is `full_project.ipynb`), with the project files the notebook needs (code, data, split, saved results). It is built
+from the committed files:
+
+```bash
+python scripts/make_submission.py --out 209230879_211564240_316539535.zip
+```
 
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.

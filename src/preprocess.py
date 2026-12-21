@@ -10,8 +10,12 @@ import re
 import unicodedata
 from functools import lru_cache
 
+import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
+
+# NLTK data the tokenizer and the stopword list need: (download name, path inside nltk_data).
+NLTK_DATA = [("punkt_tab", "tokenizers/punkt_tab"), ("stopwords", "corpora/stopwords")]
 
 # Characters normalized before tokenizing (counts measured in the EDA).
 _CHAR_MAP = str.maketrans({
@@ -53,7 +57,21 @@ def clean_text(text: str, lowercase: bool = True) -> str:
 
 
 @lru_cache(maxsize=1)
+def ensure_nltk_data() -> None:
+    """Download the NLTK data we need once, if it is missing (a new PC has none)."""
+    for name, path in NLTK_DATA:
+        try:
+            nltk.data.find(path)
+        except LookupError:
+            if not nltk.download(name, quiet=True):
+                raise RuntimeError(f"could not download NLTK data '{name}' "
+                                   f"(run: python -m nltk.downloader {name})")
+            nltk.data.find(path)
+
+
+@lru_cache(maxsize=1)
 def _stopword_set() -> frozenset:
+    ensure_nltk_data()
     return frozenset(stopwords.words("english"))
 
 
@@ -63,6 +81,7 @@ def tokenize(text: str, remove_stopwords: bool = False) -> list[str]:
     nltk word_tokenize = sentence split + Penn Treebank rules, the same
     conventions GloVe uses ('s  n't  ``  '').
     """
+    ensure_nltk_data()      # cached: a real check only on the first call
     tokens = word_tokenize(text)
     if remove_stopwords:
         stop = _stopword_set()
