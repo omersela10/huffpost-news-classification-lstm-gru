@@ -3,6 +3,8 @@
 University NLP course project: classifying HuffPost news articles into 6-8 merged categories with LSTM and GRU models (PyTorch).
 
 - `NLP_part_a.pdf`: project assignment (Part A)
+- `NLP_part_b.pdf`: project assignment (Part B: pre-trained models and model compression)
+- `design.txt`, `design_part_b.txt`: the design of each part
 - `data/news_category_dataset.json`: HuffPost News Category Dataset (JSON Lines, 209,527 articles, 2012-2022) from HuggingFace [`heegyu/news-category-dataset`](https://huggingface.co/datasets/heegyu/news-category-dataset), originally from [Kaggle](https://www.kaggle.com/datasets/rmisra/news-category-dataset). License: CC BY 4.0.
 - `data/categories.md`: all original categories with article counts
 - `references/`: course lecture slides used as reference material
