@@ -134,6 +134,28 @@ python scripts/make_submission.py --out 209230879_211564240_316539535.zip
 All of them load the saved results by default (seconds, any PC). `QUICK = True` trains a small
 version in about a minute, and `RETRAIN = True` trains everything again.
 
+## Part B: pre-trained models (setup)
+
+Uses the same environment as Part A plus `transformers`. Part A does not need it.
+
+```bash
+pip install -r requirements-part-b.txt
+python scripts/part_b/check_env.py                  # BERT and RoBERTa, ~1 GB download once
+```
+
+The check runs real training steps, estimates the time of one epoch, and tests INT8
+quantization on the CPU. Training needs an NVIDIA GPU: on a laptop CPU one epoch takes hours.
+If the GPU runs out of memory, try `--batch_size 16`.
+
+INT8 models (`src/part_b/compress.py`) run on the CPU only, so compare their speed with the
+FP32 model on the same CPU, never with a GPU. Measured on an Intel Core Ultra 7 155H, batch of
+32 articles, before fine-tuning:
+
+| Model | FP32 | INT8 | FP32 time | INT8 time |
+|---|---|---|---|---|
+| bert-base-uncased | 438 MB | 113 MB | 1.56 s | 0.65 s |
+| roberta-base | 499 MB | 128 MB | 1.44 s | 0.58 s |
+
 ## Tests
 
 ```bash

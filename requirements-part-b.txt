@@ -1,0 +1,5 @@
+# Part B (pre-trained models). Part A needs only requirements.txt.
+# Install PyTorch first, as for Part A (see README.md).
+-r requirements.txt
+# Do not install tokenizers separately: transformers picks the version it needs.
+transformers>=5.27,<6
