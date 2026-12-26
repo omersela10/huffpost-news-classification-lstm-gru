@@ -1,0 +1,501 @@
+================================================================================
+ NLP COURSE PROJECT - PART B - DESIGN
+ News category classification with pre-trained models + model compression
+ Assignment: part_b/NLP_part_b.pdf (60% of the grade). Part A design: design.txt
+ Status: DRAFT v0.2 - 2026-12-26
+================================================================================
+
+0. GOAL AND DELIVERABLES
+--------------------------------------------------------------------------------
+Goal: fine-tune pre-trained models on the SAME task as Part A, compare them,
+then compress the best one in at least two ways and compare the methods.
+
+The assignment requires:
+  [ ] at least 2 different pre-trained models (Hugging Face, PyTorch)
+  [ ] at least 2 different compression methods, compared with each other
+  [ ] ZIP with:
+        - one Jupyter notebook: data, training, compression, evaluation.
+          Runs top to bottom with no errors, with the trained weights as input
+        - the trained weights
+        - a paper in English, PDF, up to 6 pages, ACL / EMNLP style
+  [ ] paper sections: introduction, models, compression, experiments and
+      results, analysis and conclusions
+  Anything that is not written in the paper does not count for the grade.
+
+Grading: functionality, readability, quality (organized, easy to run and
+reproduce, no hardcoded values), research and comparison, research analysis,
+the paper.
+
+Research questions (the paper answers these):
+  Q1  How much do pre-trained models gain over our best LSTM, and in which
+      classes?
+  Q2  Does RoBERTa beat BERT here, and is the gap larger than the seed noise?
+  Q3  What does each compression method cost in macro-F1, and what does it
+      give back in size and speed?
+  Q4  Does distillation really help, or is a small model trained the normal
+      way just as good?
+
+
+1. FOLDERS: PART A AND PART B APART
+--------------------------------------------------------------------------------
+Part A was submitted and stays exactly as it is, at the top of the repo
+(tag part-a-submitted). Everything new for Part B lives in one folder,
+part_b/, with the same inner layout as Part A, so each part can be read, run,
+tested and zipped on its own.
+
+  <repo>/
+    data/                           SHARED, read only: dataset + split
+    configs/category_mapping.json   SHARED, read only: the 8 classes
+    src/                            Part A code. Part B imports a few modules
+                                    (section 2) and never changes them
+    design.txt, NLP_part_a.pdf, notebooks/, results/, scripts/, tests/
+                                    Part A, frozen
+    references/                     course slides, both parts
+    part_b/
+      design.txt                    this file
+      NLP_part_b.pdf                the assignment
+      README.md                     how to install, train and run Part B
+      requirements.txt              Part B packages, pinned (section 9)
+      configs/base.yaml             every setting, no hardcoded values
+      src/                          package part_b.src
+        data.py                     texts -> tokenizer -> batches
+        models.py                   load a pre-trained model, build the student
+        train.py                    fine-tuning loop (AMP, warmup, early stop)
+        distill.py                  distillation loss and loop
+        compress.py                 quantization and pruning
+        benchmark.py                size, latency, throughput
+        runs.py                     run names, runs.csv, load or train
+      scripts/                      command line entry points (train, distill,
+                                    compress, benchmark, check_env,
+                                    make_submission)
+      tests/                        tests of part_b.src
+      notebooks/part_b.ipynb        THE submission notebook (section 8)
+      results/                      runs.csv, history/, predictions/,
+                                    benchmark.csv, figures/ (committed, small)
+      weights/                      trained weights (git-ignored, section 9)
+      paper/                        LaTeX source (ACL template) and paper.pdf
+
+Imports: Part A code is `src.<module>`, Part B code is `part_b.src.<module>`.
+Both run from the repo root, as in Part A. pytest runs tests/ and
+part_b/tests/ together, so a Part B change cannot break Part A silently.
+
+
+2. WHAT WE REUSE FROM PART A
+--------------------------------------------------------------------------------
+Same task, so these are imported as they are and do NOT change:
+  - data/news_category_dataset.json, data/splits/split.csv
+      train 167,196 / val 20,862 / test 20,979
+  - configs/category_mapping.json (8 classes)
+  - src/data.py        loading, cleaning, mapping, split
+  - src/preprocess.py  build_text (headline + description)
+  - src/evaluate.py    scores, per-class report, confusion table
+  - src/final_test.py  macro_f1, bootstrap over test articles AND seeds,
+                       interval. Part B writes its test predictions in the
+                       same format (row_id, label, one column per run), so
+                       these work unchanged.
+Not reused: NLTK tokens, vocabulary, GloVe, RNN models. Each pre-trained model
+brings its own tokenizer and embeddings.
+
+Part A numbers to compare with (mean of 3 seeds, results/test/test_scores.csv):
+                 test macro-F1   test accuracy
+  best LSTM         0.758            0.774
+  best GRU          0.754            0.770
+  TF-IDF + SVM      0.722            0.743
+
+Rules kept from Part A: macro-F1 is the main metric, all choices are made on
+validation, test is scored once at the end for the final models only. The
+category merge was decided on all articles (disclosed in the Part A report),
+the paper says it again.
+
+
+3. MODELS
+--------------------------------------------------------------------------------
+  Model               Params   License     Why
+  ------------------  -------  ----------  ------------------------------------
+  bert-base-uncased   110 M    Apache 2.0  The standard reference point.
+  roberta-base        125 M    MIT         Same architecture, better training
+                                           recipe. Pre-trained partly on
+                                           CC-News, 63M news articles
+                                           (Lecture 5, slide 15).
+
+Why this pair: both are 12-layer encoders of nearly the same size, so a
+difference comes mostly from pre-training (data, dynamic masking, no NSP,
+tokenizer). That gives the paper a clear explanation, not only a score.
+
+Optional third model, only if time allows: deberta-v3-base (different attention
+and pre-training task, Lecture 5 slides 35-44). It is slower to train.
+
+Note for the paper: CC-News covers Sep 2016 - Feb 2019, so RoBERTa may have
+seen the text of some HuffPost articles during pre-training (not our labels).
+Check: compare its gain over BERT on articles inside and outside those dates.
+
+
+4. INPUT
+--------------------------------------------------------------------------------
+  - Text = headline + description, as in Part A (build_text).
+  - Light cleaning only. Keep the original case: BERT uncased lowercases by
+    itself, and RoBERTa uses case. Keep stopwords.
+  - authors, link and date are never model input.
+  - max_len = 96. Measured on the train texts, special tokens included:
+
+      tokenizer   mean   p95   p99   <= 64    <= 96    <= 128
+      BERT        40.6   72    86    90.7%    99.7%    99.9%
+      RoBERTa     41.1   71    85    91.2%    99.7%    99.9%
+
+    64 would cut about 9% of the texts, and 128 adds almost nothing.
+    B2 measures this again with the code and the pinned tokenizers.
+  - Dynamic padding (pad to the longest text in the batch) saves time, since
+    the mean is only about 41 tokens.
+
+
+5. FINE-TUNING
+--------------------------------------------------------------------------------
+Model: encoder -> dropout -> linear layer with 8 outputs, cross-entropy.
+All layers are trained.
+
+  Setting         Start value      Values to try
+  --------------  ---------------  -------------------------
+  learning rate   2e-5             2e-5, 3e-5, 5e-5
+  batch size      32               fixed, unless memory says otherwise
+  epochs          up to 4          early stopping on val macro-F1, patience 1
+  schedule        linear, 10% warmup
+  weight decay    0.01
+  precision       mixed (AMP)      needed for speed and for the 8 GB GPU
+  seeds           42, 1, 2         same as Part A
+
+Both models get the same settings to try, so the comparison is fair. The best
+checkpoint (by val macro-F1) is kept, as in Part A.
+Every run saves: its full config, the git commit, the seed, val scores per
+epoch (history/), time per epoch, and its val predictions.
+
+
+6. COMPRESSION (follows Lecture 8 - Model Compression)
+--------------------------------------------------------------------------------
+Applied to the better of the two models (chosen on validation, end of B3).
+Below it is called the teacher. "S" numbers are Lecture 8 slides.
+
+  Method              What it reduces (S56-57)       Training needed   Status
+  ------------------  -----------------------------  ----------------  ----------
+  1 Distillation      memory, compute and latency    a full run        required
+  2 Quantization      memory, speed if INT8 kernels  none (PTQ)        required
+  1 + 2 combined      both                           none extra        core
+  3 Pruning           parameters, speed only if      none, or a short  core, small
+                      structured                     fine-tune
+  Low-rank (SVD)      parameters and compute         some              not planned
+
+The assignment needs 2 methods: 1 and 2 are the required pair. 3 needs no
+training, so it is cheap and stays in the plan, but it is dropped first if
+time runs out.
+
+METHOD 1 - Knowledge distillation (S33-37, S40)
+  - Student: 6 layers instead of 12, started from every second layer of the
+    PRE-TRAINED model (not the fine-tuned teacher), as in DistilBERT (S35).
+    About 82 M parameters if the teacher is RoBERTa (125 M).
+  - Loss (S34): L = alpha * CE(y, p_S) + (1 - alpha) * T^2 * KL(p_T || p_S)
+    alpha is the weight of the true label. Hinton et al. found that a low
+    weight on it works best, so we try a low and a medium value.
+  - Try T = 2, 4 and alpha = 0.1, 0.5 (4 runs).
+  - Teacher outputs on train are computed once and saved, so the teacher is
+    not in GPU memory while the student trains.
+  - The teacher was trained on these same train articles, so its outputs on
+    them are more confident than on new text, and the soft targets carry less
+    "dark knowledge". We measure the mean entropy of the teacher outputs on
+    train and on val and report it. A higher T is the usual answer.
+  - This is the task-specific stage of TinyBERT (S37): the teacher is our own
+    fine-tuned model. We match the logits only. Matching hidden states and
+    attention (S36) is a possible extension.
+  - CONTROL, must have: the same student, same start, trained with no teacher
+    (alpha = 1). It answers "why not train the small network directly?" (S42)
+    on our data, and so Q4.
+  - Optional, 1 run: distilroberta-base (or distilbert-base-uncased), the
+    student distilled by Hugging Face on general text, fine-tuned the normal
+    way. It compares general distillation with our task distillation.
+
+METHOD 2 - Quantization (S9-S13, S21)
+  - Main variant: INT8 after training (PTQ), no retraining. The linear layers
+    are stored in INT8 with one scale per channel, the standard for INT8
+    weights (S12). Activations are quantized at run time (dynamic), so the
+    calibration set that S9 and S13 mention is not needed. The paper says why.
+  - Runs on CPU: dynamic INT8 kernels are CPU kernels. So INT8 is compared
+    with the FP32 model ON CPU, never with a GPU number.
+  - FP16 is reported too, as the simple reference, measured on GPU (FP16 on
+    CPU is slow and says nothing).
+  - Library, decided in B1 with a small test:
+      a) torch.ao.quantization.quantize_dynamic: works in our torch 2.11 but
+         prints "deprecated, will be removed". Only with torch pinned below
+         the version that removes it.
+      b) torchao (int8 dynamic activation, int8 weight): the supported
+         replacement.
+    B1 picks one, pins the versions, and confirms it on a PC with no GPU.
+  - Optional variant: 4-bit NF4, weights only (S19). It saves memory, not
+    compute (S10). Needs bitsandbytes and a GPU, so it stays out of the
+    examiner's default run.
+  - Quantization-aware training (S13) only if INT8 loses more than about 1
+    point of macro-F1. The lecture expects 8-bit to be close to lossless (S21).
+  - The outlier problem (S15) starts at about 6.7 billion parameters. Our
+    models have 0.1 billion, so SmoothQuant should not be needed.
+
+COMBINED - the distilled student, then quantized. Cheap to run, and maybe the
+best trade-off in the results plot.
+
+METHOD 3 - Pruning (S22-S25, S28)
+  - Magnitude pruning, one shot, no retraining: 10 / 30 / 50 / 70% of the
+    weights, chosen GLOBALLY over all linear layers of the encoder (S23).
+    Embeddings and the classifier are not pruned. The real sparsity of each
+    layer is reported.
+  - The level is chosen on validation, like every other setting.
+  - Optional: a short fine-tune at the best level (prune, then retrain, S23).
+  - Expected and worth showing: zeroed weights do not make the model faster on
+    normal hardware (S24), and the file shrinks only with sparse storage.
+    We measure both and report them honestly.
+  - Our student is itself structured pruning (half of the layers removed) with
+    distillation as the recovery step, the recipe of S27. The paper can
+    compare the two kinds of pruning.
+
+What we measure for EVERY model, including the Part A LSTM:
+  - macro-F1, accuracy, F1 per class
+  - parameters, and size of the saved weights file in MB
+  - latency: ms per article with batch 1, and articles per second with batch
+    64, on the val texts in a fixed order. Same PC, warm-up first, 5 repeats,
+    median reported. Model time only, tokenization timed apart. CPU runs use
+    a fixed number of threads (in the config). CPU and GPU are reported
+    separately and never mixed in one comparison.
+For every COMPRESSED model, against its original (S55):
+  - flips: % of articles whose prediction changed, split into correct -> wrong
+    and wrong -> correct. Accuracy can stay flat while many answers change.
+  - KL divergence between the outputs of the two models
+  - F1 on the weakest classes ("test the tails")
+
+Main figure of the paper: macro-F1 against size and against latency, one point
+per model.
+
+
+7. ANALYSIS (its own part of the grade)
+--------------------------------------------------------------------------------
+  - Per class: where does pre-training help most? IDENTITY & VOICES and
+    WORLD & U.S. NEWS are the ones to watch, they are defined by audience or
+    region and not by topic.
+  - Errors: articles that all models get wrong. Read a sample of about 100 and
+    sort them: label noise, several correct topics, too little text. Two of us
+    sort the same sample and we report Cohen's kappa (Lecture 6.2 part 1,
+    slide 9).
+  - Which classes lose the most after each compression method?
+  - Do our results agree with the lecture's expectations (S21, S28, S35)?
+    DistilBERT kept 97% of BERT's score with 40% fewer parameters. Do we?
+  - Significance: 3 seeds and bootstrap intervals (src/final_test.py). No claim
+    that one model is better when the interval of the difference includes 0.
+  - Things that did not work are written in the paper too.
+  - Every number quoted in the notebook text is checked by code ("check every
+    claim" cells, as in Part A), and the paper takes its numbers from the
+    notebook tables.
+
+
+8. THE SUBMISSION NOTEBOOK
+--------------------------------------------------------------------------------
+Lesson from Part A: 10 notebooks merged at the end cost time and left text
+that no longer fit. Part B has ONE notebook, part_b/notebooks/part_b.ipynb,
+from B2 on. Each milestone adds its section to it. Personal scratch notebooks
+are git-ignored.
+
+Sections: data -> fine-tuning -> teacher choice -> distillation ->
+quantization -> pruning -> test results -> size and speed -> analysis.
+
+Two switches at the top, as in Part A:
+  - default: loads the trained weights from part_b/weights/ (the assignment:
+    "with the trained weights as input") and scores a fixed sample of 2,000
+    test articles live on CPU, checks that the predictions equal the saved
+    ones, then shows all tables and figures from the saved full results.
+    Quantized and pruned models are made from the weights in the notebook
+    (seconds), so they need no files of their own.
+    Target: under 10 minutes on a CPU with no GPU and no internet.
+  - QUICK = True: trains a small version of every step (1% of train, 1 epoch)
+    to show the training code runs.
+  - RETRAIN = True: everything from scratch (GPU, many hours).
+The weights AND the tokenizer files are loaded from the folder, never from the
+internet.
+
+
+9. WEIGHTS, PACKAGES AND THE ZIP
+--------------------------------------------------------------------------------
+Weights: GitHub blocks files over 100 MB, so they are not committed. They are
+kept on a GitHub Release (or Hugging Face Hub). Whether they go inside the ZIP
+is not known yet (question for the lecturer), so both ways are supported: the
+notebook loads part_b/weights/ when the files are there, and otherwise
+downloads them once from the release (the only time it needs internet). Only trained weights are shipped, one seed per model, in FP16:
+  BERT 220 MB + RoBERTa 250 MB + student 165 MB  ->  about 0.65 GB
+INT8 and pruned models are rebuilt in the notebook. B2 checks that saving in
+FP16 changes almost no predictions (flips < 0.1% against FP32), else FP32.
+
+Packages: part_b/requirements.txt with pinned versions (torch, transformers,
+tokenizers, the quantization library). Part A showed that unpinned versions
+are a risk on the examiner's PC. Known trap: transformers needs its own
+tokenizers version, so install transformers first and pin what it chose.
+
+ZIP: built by part_b/scripts/make_submission.py from the committed files,
+like Part A: the notebook and the paper on top, part_b/ code, the shared data
+and Part A modules it imports, the weights. Tested before submitting by
+running the notebook from the unzipped folder on a PC with no GPU.
+
+
+10. MILESTONES
+--------------------------------------------------------------------------------
+Each milestone is one branch and one PR (code + tests + its notebook section),
+reviewed and merged before the next one that needs it.
+
+  B0  Start
+        tag part-a-submitted on main, agree on this design, create part_b/
+        (README, configs/base.yaml, empty package, pytest and .gitignore
+        entries).
+        Done when: the empty skeleton is merged and pytest passes.
+  B1  Environment
+        install and pin transformers and the quantization library.
+        check_env.py: load both models, one training step on GPU, one forward
+        pass on CPU, INT8 on CPU, save and load FP16 weights and the tokenizer
+        with no internet.
+        Done when: check_env.py passes on the GPU PC and on a PC with no GPU.
+  B2  Data and training code
+        tokenizing, dynamic padding, training loop, runs.csv and load-or-train,
+        tests, the notebook's data section. One quick run.
+        Done when: a quick run works end to end and one full epoch is timed,
+        so the run budget below gets real hours.
+  B3  Fine-tuning BERT and RoBERTa
+        learning rates, then 3 seeds of the best. Validation only.
+        Done when: the table of val macro-F1 (mean and spread) is in the
+        notebook and the teacher is chosen.
+  B4  Distillation
+        teacher outputs saved, student, 4 settings, control, then 3 seeds of
+        the best and of the control.
+  B5  Quantization and pruning
+        INT8 and FP16 of the teacher and of the student, pruning levels.
+        The code can be written and tested on the B2 quick model while B3 and
+        B4 train, so B5 runs right after B4.
+  B6  Final test evaluation and analysis
+        test scores once for all final models, bootstrap, size and speed on
+        CPU and GPU (with the Part A LSTM), flips and KL, per-class and error
+        analysis with kappa.
+  B7  Submission
+        notebook finished and tested on a PC with no GPU, paper, ZIP.
+
+Order: B0 -> B1 -> B2 -> B3 -> B4 -> B6 -> B7, with B5 code in parallel from B2.
+The paper starts in B3: each section is written when its results are ready.
+
+Who does what (to agree in B0): three tracks after B2
+  - training: B3, B4
+  - compression and speed: B5 code, benchmark.py, the size and speed table
+  - analysis and paper: paper skeleton and figures from B3, error analysis,
+    leads B7
+Everyone writes the paper section on their own part.
+
+Training runs planned (core):
+  B3  2 models x 3 learning rates          6
+      2 models x 2 more seeds              4
+  B4  distillation settings                4
+      control                              1
+      2 more seeds, best + control         4
+  B5  quantization, one-shot pruning       0
+  Total                                   19 runs
+Time: unknown until B2 measures one epoch. Then
+  total = runs x epochs x time per epoch
+If it is too long: tune on 25% of train first, then run only the final models
+on all of it.
+
+Schedule: the submission is due in 4-6 weeks (team answer, 2026-12-26). Plan
+for 5 weeks of work and keep week 6 as a buffer:
+  week 1   B0, B1, B2
+  week 2   B3 training runs. B5 code written on the quick model
+  week 3   B4 distillation runs, B5 runs. Paper: models and method sections
+  week 4   B6 test evaluation and analysis. Paper: results and analysis
+  week 5   B7 notebook finished, paper finished, ZIP tested on a clean PC
+  week 6   buffer. Optional parts only if weeks 1-5 are done
+
+
+11. WORKING RULES (kept from Part A)
+--------------------------------------------------------------------------------
+  - Never commit to main. A branch per task, named with its owner's prefix
+    (e.g. omers/b2-training), a PR, merged by its owner.
+  - Before a PR: tests pass, code review, the notebook section runs.
+  - Results (small CSVs, figures) are committed. Weights and caches are not.
+  - A run that exists is loaded, not trained again (load-or-train, as in
+    Part A sweep.py), so the notebook and the paper always use the same runs.
+  - No milestone names (B1, B2 ...) inside the notebook, the code or the
+    paper: describe the step instead.
+  - Before submitting: unzip on a clean folder, run the notebook on CPU.
+
+
+12. RISKS
+--------------------------------------------------------------------------------
+  - 8 GB GPU: use mixed precision. If it still runs out of memory, use batch 16
+    with gradient accumulation of 2.
+  - Library versions: pinned in B1 (section 9).
+  - INT8 library deprecated or CPU only -> decided and tested in B1, before we
+    depend on it.
+  - The notebook on the examiner's PC: no GPU, no internet, unknown OS ->
+    section 8 default run, tested from the ZIP before submitting.
+  - ZIP size (about 0.75 GB with the weights) -> question for the lecturer.
+    Both ways work (section 9): weights in the ZIP, or downloaded once.
+  - Six pages is short: decide the tables and figures in B3.
+
+
+13. OPEN QUESTIONS
+--------------------------------------------------------------------------------
+For the lecturer:
+  - Exact submission date? (team answer: in 4-6 weeks, section 10)
+  - Maximum ZIP size? If about 0.75 GB is too big, is a link to the weights OK?
+  - Do references count in the 6 pages?
+For the team (to decide after reading this design):
+  - Owners of the three tracks (section 10).
+  - Which optional parts to plan for: DeBERTa-v3, distilroberta-base, NF4,
+    retraining after pruning. With 4-6 weeks, only after weeks 1-5 are done.
+
+
+14. CLASS MATERIAL AND PAPERS
+--------------------------------------------------------------------------------
+Class material (references/), and what it is used for:
+  Lecture 4        Transformers: attention, encoder layers
+  Lecture 5        BERT, RoBERTa, ELECTRA, DeBERTa: choice of models
+  Lecture 6.2      Evaluation metrics. Mostly for generated text (BLEU, ROUGE,
+                   LLM judges), so not used for our scores. We take only
+                   Cohen's kappa.
+  Lecture 8        Model compression: all of section 6
+
+Papers to read and cite:
+  BERT              Devlin et al., 2018     arXiv 1810.04805
+  RoBERTa           Liu et al., 2019        arXiv 1907.11692
+  Distillation      Hinton et al., 2015     arXiv 1503.02531   (S34)
+  DistilBERT        Sanh et al., 2019       arXiv 1910.01108   (S35)
+  TinyBERT          Jiao et al., 2019       arXiv 1909.10351   (S35-37)
+  Patient KD        Sun et al., 2019        arXiv 1908.09355
+  INT8 inference    Jacob et al., 2018      arXiv 1712.05877   (S13)
+  Q8BERT            Zafrir et al., 2019     arXiv 1910.06188
+  Magnitude pruning Han et al., 2015        arXiv 1506.02626   (S23)
+  Pruning BERT      Gordon et al., 2020     arXiv 2002.08307
+  Dataset           Misra, 2022             arXiv 2209.11429
+  DeBERTaV3         He et al., 2021         arXiv 2111.09543   (optional)
+
+
+15. LOG / DECISIONS (fill as we go)
+--------------------------------------------------------------------------------
+  2026-12-22  Part B stays in the same repo as Part A. Design v0.1.
+  2026-12-22  Lecture 8 (compression) and Lecture 6.2 added to references/.
+              Section 5 aligned with Lecture 8: same loss and student, flips
+              and KL added to the measurements, one-shot pruning moved from
+              optional to core because it needs no training.
+  2026-12-26  Design v0.2 after review:
+              - all of Part B in part_b/, Part A frozen at the top (section 1)
+              - every slide reference checked against the class material
+              - INT8 library: torch.ao.quantization is deprecated, B1 chooses
+                between it (pinned torch) and torchao. INT8 is CPU only, so it
+                is compared on CPU
+              - student starts from the pre-trained model, so the control is a
+                small model trained the normal way. Teacher confidence on
+                train is measured
+              - pruning is global over the encoder linear layers, its level is
+                chosen on validation
+              - one submission notebook from the start, its default run loads
+                the weights and scores a test sample on CPU (section 8)
+              - only trained weights are shipped, packages pinned (section 9)
+              - milestones with "done when" checks, parallel tracks, the
+                working rules of Part A (sections 10, 11)
+              - team answers: due in 4-6 weeks (week plan in section 10),
+                ZIP size unknown (weights in the ZIP or downloaded, both
+                supported), owners and optional parts decided later
