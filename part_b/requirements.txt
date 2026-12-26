@@ -1,0 +1,9 @@
+# Part B packages, on top of Part A's requirements.txt. Install PyTorch first (see README.md).
+# Pinned: these are the versions the code was tested with. Install transformers and let it
+# choose its tokenizers version, never tokenizers on its own.
+-r ../requirements.txt
+torch>=2.6,<2.12            # INT8 uses torch.ao.quantization (deprecated, still in 2.11)
+transformers==5.27.1
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface_hub==2.8.0

@@ -2,7 +2,7 @@
  NLP COURSE PROJECT - PART B - DESIGN
  News category classification with pre-trained models + model compression
  Assignment: part_b/NLP_part_b.pdf (60% of the grade). Part A design: design.txt
- Status: DRAFT v0.2 - 2026-12-26
+ Status: v0.3 - 2026-12-26 (models and compression methods decided)
 ================================================================================
 
 0. GOAL AND DELIVERABLES
@@ -122,6 +122,17 @@ Why this pair: both are 12-layer encoders of nearly the same size, so a
 difference comes mostly from pre-training (data, dynamic masking, no NSP,
 tokenizer). That gives the paper a clear explanation, not only a score.
 
+Alternatives considered (decided 2026-12-26):
+  electra-base         same size as BERT, compares the pre-training task. A good
+                       pair too, but RoBERTa has the news data story.
+  deberta-v3-base      usually the strongest, but 1.5-2x slower, a 128k vocabulary
+                       (half its size is embeddings) and FP16 problems. Kept as the
+                       optional third model.
+  ModernBERT-base      2024, recent text, but not in the lectures and needs the
+                       newest library versions.
+  distilbert / distilroberta   already compressed, so used only as a reference in
+                       the distillation part (optional).
+
 Optional third model, only if time allows: deberta-v3-base (different attention
 and pre-training task, Lecture 5 slides 35-44). It is slower to train.
 
@@ -183,6 +194,15 @@ Below it is called the teacher. "S" numbers are Lecture 8 slides.
                       structured                     fine-tune
   Low-rank (SVD)      parameters and compute         some              not planned
 
+Alternatives considered (decided 2026-12-26):
+  structured pruning (heads, layers)   real speed-up, but more code. Our student
+                       already is layer pruning with distillation (S27).
+  static INT8 with calibration         a little faster than dynamic, more code.
+  4-bit NF4            saves memory only, needs a GPU (optional variant).
+  low-rank (SVD)       weights are often not low-rank (S56), weak results likely.
+  INT8 + 4-bit as the 2 methods        avoided: both are quantization, a grader
+                       may count them as one method.
+
 The assignment needs 2 methods: 1 and 2 are the required pair. 3 needs no
 training, so it is cheap and stays in the plan, but it is dropped first if
 time runs out.
@@ -220,13 +240,14 @@ METHOD 2 - Quantization (S9-S13, S21)
     with the FP32 model ON CPU, never with a GPU number.
   - FP16 is reported too, as the simple reference, measured on GPU (FP16 on
     CPU is slow and says nothing).
-  - Library, decided in B1 with a small test:
-      a) torch.ao.quantization.quantize_dynamic: works in our torch 2.11 but
-         prints "deprecated, will be removed". Only with torch pinned below
-         the version that removes it.
-      b) torchao (int8 dynamic activation, int8 weight): the supported
-         replacement.
-    B1 picks one, pins the versions, and confirms it on a PC with no GPU.
+  - Library, decided in B1: torch.ao.quantization.quantize_dynamic, with torch
+    pinned below 2.12 (part_b/requirements.txt). It prints "deprecated", but its
+    replacement torchao (INT8 weights and activations) ran about 40x slower
+    than FP32 on a laptop CPU (Intel Core Ultra 7 155H).
+  - The word embedding table is INT8 too (weights only). It is about a third of
+    RoBERTa, and without it INT8 is no smaller than FP16.
+  - Tested on the three CPU engines of PyTorch: x86 and fbgemm (Intel and AMD:
+    Windows, Linux) and qnnpack (Apple Silicon Mac).
   - Optional variant: 4-bit NF4, weights only (S19). It saves memory, not
     compute (S10). Needs bitsandbytes and a GPU, so it stays out of the
     examiner's default run.
@@ -399,6 +420,15 @@ Time: unknown until B2 measures one epoch. Then
 If it is too long: tune on 25% of train first, then run only the final models
 on all of it.
 
+Measured in B1 (RTX 5060 laptop, 8 GB, BF16, batch 32, max_len 96):
+  BERT 113 ms and RoBERTa 117 ms per step: about 10 minutes per epoch, peak
+  memory 2.6-2.8 GB. On a CPU: about 7 hours per epoch (training needs the GPU).
+  So the 19 runs need about 10-13 GPU hours (at most 4 epochs each, the student
+  is faster).
+  Before fine-tuning: FP16 weights 220 MB (BERT) and 253 MB (RoBERTa), 0 of 32
+  predictions changed against FP32. INT8 438 -> 113 MB and 499 -> 128 MB, about
+  1.6x faster on a batch of 32 on the CPU.
+
 Schedule: the submission is due in 4-6 weeks (team answer, 2026-12-26). Plan
 for 5 weeks of work and keep week 6 as a buffer:
   week 1   B0, B1, B2
@@ -431,6 +461,12 @@ for 5 weeks of work and keep week 6 as a buffer:
     depend on it.
   - The notebook on the examiner's PC: no GPU, no internet, unknown OS ->
     section 8 default run, tested from the ZIP before submitting.
+  - Platforms: Windows, Linux and Apple Silicon Macs are supported. Intel Macs
+    are not: transformers 5 needs torch 2.6 or newer, and PyTorch has no Intel
+    Mac builds after 2.2. Said in part_b/README.md (use Google Colab).
+  - Windows: a loaded weights file is memory-mapped and cannot be deleted while
+    the model is alive, Git for Windows changes line endings. Code and tests
+    are written for both (checked in B1).
   - ZIP size (about 0.75 GB with the weights) -> question for the lecturer.
     Both ways work (section 9): weights in the ZIP, or downloaded once.
   - Six pages is short: decide the tables and figures in B3.
@@ -499,3 +535,7 @@ Papers to read and cite:
               - team answers: due in 4-6 weeks (week plan in section 10),
                 ZIP size unknown (weights in the ZIP or downloaded, both
                 supported), owners and optional parts decided later
+  2026-12-26  Decided: BERT + RoBERTa, distillation + INT8 (pruning as the free
+              third). Alternatives in sections 3 and 6.
+  2026-12-26  B0 and B1 done: part_b/ skeleton, config, environment check
+              (GPU and no-GPU), INT8 library chosen, times measured (section 10).

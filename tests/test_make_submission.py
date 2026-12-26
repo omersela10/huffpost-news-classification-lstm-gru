@@ -29,6 +29,7 @@ def repo(tmp_path):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
     git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "core.autocrlf", "false")   # Git for Windows: keep "\n" as it is
     git(tmp_path, "add", "-A")
     git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
     return tmp_path

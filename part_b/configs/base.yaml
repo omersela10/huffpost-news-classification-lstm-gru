@@ -1,0 +1,47 @@
+# Part B settings (part_b/design.txt). Scripts read this file, the command line can change a
+# value, and nothing below is written again in the code.
+
+# Data (shared with Part A, read only)
+data_path: data/news_category_dataset.json
+split_path: data/splits/split.csv
+mapping_path: configs/category_mapping.json
+num_labels: 8
+
+# Models
+models: [bert-base-uncased, roberta-base]
+max_len: 96                 # 99.7% of the texts fit (design section 4)
+
+# Fine-tuning
+lr: 2.0e-5                  # values to try: 2e-5, 3e-5, 5e-5
+batch_size: 32
+max_epochs: 4
+patience: 1                 # early stopping on validation macro-F1
+warmup_ratio: 0.1           # linear schedule
+weight_decay: 0.01
+dropout: 0.1
+amp: true                   # mixed precision on the GPU (BF16 when the GPU has it)
+seeds: [42, 1, 2]
+seed: 42
+
+# Distillation
+student_layers: 6           # every second layer of the pre-trained model
+temperatures: [2, 4]
+alphas: [0.1, 0.5]          # weight of the true label, 1.0 = the control (no teacher)
+
+# Pruning
+prune_levels: [0.1, 0.3, 0.5, 0.7]
+
+# Speed measurements
+cpu_threads: 4              # fixed, so CPU times are comparable
+latency_batch_sizes: [1, 64]
+latency_repeats: 5
+latency_warmup: 2
+
+# Environment check
+check_steps_gpu: 60         # timed training steps on a GPU
+check_steps_cpu: 1          # on a CPU (slow)
+check_warmup_gpu: 10
+
+# Folders
+weights_dir: part_b/weights
+results_dir: part_b/results
