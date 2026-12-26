@@ -19,3 +19,6 @@ embeddings/
 # Tokenized-text cache (first training run) and quick-mode results (checkpoints/ is ignored above)
 data/cache/
 results/quick/
+
+# Part B: trained weights (shared through a release, never committed)
+part_b/weights/

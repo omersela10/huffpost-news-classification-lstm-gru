@@ -1,0 +1,84 @@
+# Part B: pre-trained models and model compression
+
+The same task as Part A (8 news classes, the same split), now with pre-trained transformers
+(BERT, RoBERTa) and model compression (distillation, INT8 quantization, pruning). The plan is in
+`design.txt`, the assignment in `NLP_part_b.pdf`.
+
+Everything for Part B is in this folder. Part A (the repo top) is not changed: Part B only reads
+its data and split and imports a few of its modules.
+
+## Setup
+
+Use the Part A environment (see the main `README.md`) and add the Part B packages. Run the
+commands from the repo root.
+
+**1. PyTorch**, if it is not installed yet:
+
+```bash
+# Linux or Windows with an NVIDIA GPU (RTX 50xx needs CUDA 12.8 or newer)
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+# Windows or Linux with no NVIDIA GPU
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Mac with Apple Silicon (M1 or newer)
+pip install torch
+```
+
+Python 3.11 or newer. **Intel Macs cannot run Part B:** it needs PyTorch 2.6 or newer
+(`transformers` 5 asks for it), and PyTorch stopped making Intel Mac builds after 2.2. On an
+Intel Mac use Google Colab or another PC. Windows, Linux and Apple Silicon Macs all work.
+
+**2. Part B packages** (pinned, also installs Part A's `requirements.txt`):
+
+```bash
+pip install -r part_b/requirements.txt
+```
+
+**3. Check the PC** (downloads BERT and RoBERTa once, about 1 GB):
+
+```bash
+python part_b/scripts/check_env.py
+python part_b/scripts/check_env.py --set batch_size=16      # if the GPU runs out of memory
+python part_b/scripts/check_env.py --set "models=[roberta-base]"   # one model only
+```
+
+It runs real training steps and gives the time of one epoch, checks that the weights saved in
+FP16 load again with no internet, and tests INT8 quantization on the CPU. Each line says OK, WARN
+or FAIL. On a PC with no NVIDIA GPU (most laptops, every Mac) it says `WARN device: CPU`: that is
+expected. The CPU is fine for the notebook, inference and INT8, but training needs an NVIDIA GPU
+(about 10 minutes per epoch on an 8 GB laptop GPU, about 7 hours on a CPU).
+
+**4. Tests** (no download, a few seconds):
+
+```bash
+python -m pytest part_b/tests
+```
+
+## Settings
+
+Every setting is in `configs/base.yaml`. Scripts change a value with `--set key=value`, for
+example `--set lr=3e-5 "models=[roberta-base]"`. Put a value with `[ ]` in quotes: the Mac shell
+(zsh) reads `[ ]` as a file pattern. An unknown key is an error, so a typo does not go unnoticed.
+
+## INT8 runs on the CPU
+
+INT8 models run on the CPU only (Intel and AMD CPUs on Windows and Linux, and Apple Silicon
+Macs all work, the tests run INT8 on each of their engines), so their speed is always
+compared with the FP32 model on the same CPU, never with a GPU. Measured before fine-tuning:
+
+| Model | FP32 | INT8 | Batch of 32, FP32 | Batch of 32, INT8 |
+|---|---|---|---|---|
+| bert-base-uncased | 438 MB | 113 MB | 1.23 s | 0.77 s |
+| roberta-base | 499 MB | 128 MB | 1.16 s | 0.74 s |
+
+## Folders
+
+| Folder | What |
+|---|---|
+| `configs/` | settings |
+| `src/` | the code (`part_b.src`) |
+| `scripts/` | command line entry points |
+| `tests/` | tests of `src/` |
+| `notebooks/` | the submission notebook |
+| `results/` | small results files, committed |
+| `weights/` | trained weights, not committed (too big for GitHub) |
+| `paper/` | the paper |
