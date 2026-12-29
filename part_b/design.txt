@@ -69,7 +69,8 @@ tested and zipped on its own.
                                     compress, benchmark, check_env,
                                     make_submission)
       tests/                        tests of part_b.src
-      notebooks/part_b.ipynb        THE submission notebook (section 8)
+      notebooks/                    one notebook per stage, combined into
+                                    part_b.ipynb, the submission (section 8)
       results/                      runs.csv, history/, predictions/,
                                     benchmark.csv, figures/ (committed, small)
       weights/                      trained weights (git-ignored, section 9)
@@ -313,13 +314,32 @@ per model.
 
 8. THE SUBMISSION NOTEBOOK
 --------------------------------------------------------------------------------
-Lesson from Part A: 10 notebooks merged at the end cost time and left text
-that no longer fit. Part B has ONE notebook, part_b/notebooks/part_b.ipynb,
-from B2 on. Each milestone adds its section to it. Personal scratch notebooks
-are git-ignored.
+One notebook per stage, combined at the end into the submission notebook, as in
+Part A (team decision, 2026-12-29). It suits a team of three: each person owns
+their notebook, so there are no git conflicts inside one big notebook.
 
-Sections: data -> fine-tuning -> teacher choice -> distillation ->
-quantization -> pruning -> test results -> size and speed -> analysis.
+  part_b/notebooks/01_data.ipynb            data and tokenizers (B2)
+                   02_fine_tuning.ipynb     BERT and RoBERTa, the teacher (B3)
+                   03_distillation.ipynb    (B4)
+                   04_compression.ipynb     quantization and pruning (B5)
+                   05_test_and_speed.ipynb  test scores, size and speed (B6)
+                   06_analysis.ipynb        per class, errors (B6)
+                   part_b.ipynb             all of them, built by
+                                            part_b/scripts/merge_notebooks.py
+
+Rules, so that the merge is mechanical (Part A's merge needed a fix PR):
+  - The same setup cell first in every notebook (folders, QUICK, RETRAIN). The
+    merge keeps it once and stops with an error if one notebook differs.
+  - A notebook names the others by their part ("Part 2, fine-tuning"), never
+    "the fine-tuning notebook" or a file name.
+  - A notebook trains only its own runs. Runs of earlier stages are loaded,
+    never trained again (in Part A, RETRAIN in one notebook retrained the runs
+    of another after the merge).
+  - Every notebook runs on its own, top to bottom, and passes its "check every
+    claim" cell, before its PR.
+  - The merge script runs from the first stage on, so the combined notebook is
+    always up to date, not only at the end.
+Personal scratch notebooks go in part_b/notebooks/scratch/ (git-ignored).
 
 Two switches at the top, as in Part A:
   - default: loads the trained weights from part_b/weights/ (the assignment:
@@ -360,7 +380,7 @@ running the notebook from the unzipped folder on a PC with no GPU.
 
 10. MILESTONES
 --------------------------------------------------------------------------------
-Each milestone is one branch and one PR (code + tests + its notebook section),
+Each milestone is one branch and one PR (code + tests + its stage notebook),
 reviewed and merged before the next one that needs it.
 
   B0  Start
@@ -376,7 +396,7 @@ reviewed and merged before the next one that needs it.
         Done when: check_env.py passes on the GPU PC and on a PC with no GPU.
   B2  Data and training code
         tokenizing, dynamic padding, training loop, runs.csv and load-or-train,
-        tests, the notebook's data section. One quick run.
+        tests, the data notebook and the merge script. One quick run.
         Done when: a quick run works end to end and one full epoch is timed,
         so the run budget below gets real hours.
   B3  Fine-tuning BERT and RoBERTa
@@ -443,7 +463,7 @@ for 5 weeks of work and keep week 6 as a buffer:
 --------------------------------------------------------------------------------
   - Never commit to main. A branch per task, named with its owner's prefix
     (e.g. omers/b2-training), a PR, merged by its owner.
-  - Before a PR: tests pass, code review, the notebook section runs.
+  - Before a PR: tests pass, code review, the stage notebook runs.
   - Results (small CSVs, figures) are committed. Weights and caches are not.
   - A run that exists is loaded, not trained again (load-or-train, as in
     Part A sweep.py), so the notebook and the paper always use the same runs.
@@ -539,3 +559,11 @@ Papers to read and cite:
               third). Alternatives in sections 3 and 6.
   2026-12-26  B0 and B1 done: part_b/ skeleton, config, environment check
               (GPU and no-GPU), INT8 library chosen, times measured (section 10).
+  2026-12-29  One notebook per stage, combined at the end (section 8). Decided
+              for B2: all layers are trained, the head reads the CLS token
+              (Lecture 5, slide 12), plus one head-only run per model in B3.
+              Head only = a dense layer with tanh and the output layer, for both
+              models (BERT's pre-trained pooler, a new layer for RoBERTa). It needs
+              a higher learning rate than 2e-5, to choose in B3.
+              Lecture 7 (prompting) added to references/: a prompted-LLM or LoRA
+              comparison stays optional, to decide at the end of B3.
