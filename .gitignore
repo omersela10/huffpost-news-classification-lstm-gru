@@ -22,3 +22,5 @@ results/quick/
 
 # Part B: trained weights (shared through a release, never committed)
 part_b/weights/
+part_b/notebooks/scratch/
+part_b/results/quick/

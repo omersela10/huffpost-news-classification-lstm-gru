@@ -53,6 +53,48 @@ expected. The CPU is fine for the notebook, inference and INT8, but training nee
 python -m pytest part_b/tests
 ```
 
+## Training a model
+
+One command trains one run (one model, one setting, one seed) and saves everything about it:
+
+```bash
+python part_b/scripts/train.py                                       # BERT, the base settings
+python part_b/scripts/train.py --set model=roberta-base lr=3e-5 seed=1
+python part_b/scripts/train.py --set head_only=true                  # only the head is trained
+python part_b/scripts/train.py --set quick=true                      # 1% of the data, a minute
+```
+
+Each run gets a name from what differs from `configs/base.yaml`, for example `roberta_lr3e-05_s1`,
+and a row in `results/runs.csv` (settings, scores, time per epoch, git commit). A run that is
+already there is not trained again unless `--retrain` is given, so the notebooks always show the
+same runs. Training stops when the validation macro-F1 has not improved for `patience` epochs
+and keeps the best epoch.
+
+| File | What |
+|---|---|
+| `results/runs.csv` | one row per run |
+| `results/history/<run>.csv` | loss and scores after every epoch |
+| `results/predictions/val/<run>.csv` | validation predictions and logits |
+| `weights/<run>/` | FP16 weights and tokenizer, about 220 MB (BERT) |
+| `weights/tokenizers/` | a copy of each tokenizer, so that later runs need no internet |
+
+Quick runs go to `results/quick/` and `weights/quick/` and are not committed.
+On an 8 GB laptop GPU, one BERT epoch takes about 11 minutes and reaches a validation
+macro-F1 of 0.77.
+
+## Notebooks
+
+One notebook per stage, `notebooks/01_data.ipynb`, `02_...`, combined into the submission
+notebook `notebooks/part_b.ipynb` by
+
+```bash
+python part_b/scripts/merge_notebooks.py
+```
+
+Every stage notebook starts with the same setup cell (`QUICK`, `RETRAIN`), trains only its own
+runs and loads the runs of earlier stages. Personal notebooks go in `notebooks/scratch/`, which
+git ignores.
+
 ## Settings
 
 Every setting is in `configs/base.yaml`. Scripts change a value with `--set key=value`, for
@@ -78,7 +120,7 @@ compared with the FP32 model on the same CPU, never with a GPU. Measured before 
 | `src/` | the code (`part_b.src`) |
 | `scripts/` | command line entry points |
 | `tests/` | tests of `src/` |
-| `notebooks/` | the submission notebook |
-| `results/` | small results files, committed |
+| `notebooks/` | one notebook per stage and the merged submission notebook |
+| `results/` | small results files (`runs.csv`, history, predictions), committed |
 | `weights/` | trained weights, not committed (too big for GitHub) |
 | `paper/` | the paper |

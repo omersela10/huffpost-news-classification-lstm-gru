@@ -6,19 +6,26 @@ data_path: data/news_category_dataset.json
 split_path: data/splits/split.csv
 mapping_path: configs/category_mapping.json
 num_labels: 8
+use_description: true       # headline + description, as in Part A
+quick: false                # true: a small version of the data (QUICK in the notebooks)
+quick_fraction: 0.01        # share of every (split, class) group in quick mode
+quick_epochs: 1             # epochs in quick mode
 
 # Models
 models: [bert-base-uncased, roberta-base]
 max_len: 96                 # 99.7% of the texts fit (design section 4)
+model: bert-base-uncased    # the model of one run (models: the list for a sweep)
+head_only: false            # true: train only the classification head, the encoder is frozen
 
 # Fine-tuning
 lr: 2.0e-5                  # values to try: 2e-5, 3e-5, 5e-5
 batch_size: 32
+eval_batch_size: 128        # validation and test (no gradients, so bigger batches fit)
 max_epochs: 4
 patience: 1                 # early stopping on validation macro-F1
 warmup_ratio: 0.1           # linear schedule
 weight_decay: 0.01
-dropout: 0.1
+dropout: 0.1                # before the classification head
 amp: true                   # mixed precision on the GPU (BF16 when the GPU has it)
 seeds: [42, 1, 2]
 seed: 42
@@ -43,5 +50,5 @@ check_steps_cpu: 1          # on a CPU (slow)
 check_warmup_gpu: 10
 
 # Folders
-weights_dir: part_b/weights
-results_dir: part_b/results
+weights_dir: part_b/weights     # trained weights and tokenizer files (git-ignored)
+results_dir: part_b/results     # runs.csv, history/, predictions/ (quick runs: quick/)
