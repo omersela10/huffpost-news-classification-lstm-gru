@@ -165,3 +165,8 @@ def load_or_train(cfg: dict, retrain: bool = False, device=None, log=print,
                 f"{weights_path(cfg)}. Download them (README) or train again with retrain=True.")
         return row
     return train_and_save(cfg, device or pick_device("auto"), log)
+
+
+def load_history(cfg: dict, name: str) -> pd.DataFrame:
+    """Scores after every epoch of a saved run."""
+    return pd.read_csv(results_dir(cfg) / "history" / f"{name}.csv", encoding="utf-8")

@@ -18,7 +18,11 @@ model: bert-base-uncased    # the model of one run (models: the list for a sweep
 head_only: false            # true: train only the classification head, the encoder is frozen
 
 # Fine-tuning
-lr: 2.0e-5                  # values to try: 2e-5, 3e-5, 5e-5
+lr: 2.0e-5                  # the learning rate of one run
+lrs: [2.0e-5, 3.0e-5, 5.0e-5]   # the learning rates the fine-tuning sweep tries
+lrs_lower: [1.0e-5]         # tried one by one when the lowest rate so far is the best
+lrs_higher: [8.0e-5, 1.0e-4]   # tried one by one when the highest rate so far is the best
+head_only_lr: 1.0e-3        # head-only runs: only a small head trains, so a much higher rate
 batch_size: 32
 eval_batch_size: 128        # validation and test (no gradients, so bigger batches fit)
 max_epochs: 4
