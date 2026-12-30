@@ -567,3 +567,10 @@ Papers to read and cite:
               a higher learning rate than 2e-5, to choose in B3.
               Lecture 7 (prompting) added to references/: a prompted-LLM or LoRA
               comparison stays optional, to decide at the end of B3.
+  2026-12-30  B3 done. Decided: only 2 models, BERT and RoBERTa (deberta-v3-base
+              dropped). Head-only learning rate 1e-3. When a model is best at
+              the edge of the learning rates tried, the next one beyond it is
+              tried while it improves (lrs_lower 1e-5, lrs_higher 8e-5, 1e-4).
+              Results (val macro-F1, mean of 3 seeds): RoBERTa 0.792 at 2e-5
+              (1e-5 tried, worse), BERT 0.781 at 3e-5, head only 0.684 for both.
+              Teacher: RoBERTa, run roberta_s42. 13 runs, 7.4 GPU hours.

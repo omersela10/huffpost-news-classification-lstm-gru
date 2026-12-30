@@ -79,6 +79,22 @@ and keeps the best epoch.
 | `weights/tokenizers/` | a copy of each tokenizer, so that later runs need no internet |
 
 Quick runs go to `results/quick/` and `weights/quick/` and are not committed.
+
+**All the fine-tuning runs at once** (13 runs here, about 7.5 hours on an 8 GB GPU):
+
+```bash
+python part_b/scripts/sweep.py --dry-run          # list the runs and which are done
+python part_b/scripts/sweep.py                    # train the ones not done yet
+```
+
+It tries the learning rates in `lrs` for both models, trains one head-only run per model
+(`head_only_lr`), then trains each model's best learning rate with the other seeds. When a
+model is best at the lowest (or highest) rate tried, the next rate in `lrs_lower` (or
+`lrs_higher`) is tried too, while it keeps improving. Runs that
+are done are skipped, so after a stop (or a power cut) just start it again. On Linux and Mac,
+`nohup python part_b/scripts/sweep.py > sweep.log 2>&1 &` keeps it running after the terminal
+is closed.
+
 On an 8 GB laptop GPU, one BERT epoch takes about 11 minutes and reaches a validation
 macro-F1 of 0.77.
 
