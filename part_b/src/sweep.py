@@ -78,15 +78,16 @@ def seed_runs(cfg: dict, runs: pd.DataFrame | None = None) -> list[dict]:
     return out
 
 
-def stage_runs(cfg: dict, stage: str) -> list[dict]:
-    """The runs of a stage, as far as the results so far tell: the learning-rate stage can grow
-    after its runs are done, so a caller trains and asks again until nothing new comes."""
+def stage_runs(cfg: dict, stage: str, runs: pd.DataFrame | None = None) -> list[dict]:
+    """The runs of a stage, as far as the results so far tell (`runs`, or all saved runs): the
+    learning-rate stage can grow after its runs are done, so a caller trains and asks again
+    until nothing new comes."""
     if stage == "lr":
-        return lr_runs(cfg)
+        return lr_runs(cfg, runs)
     if stage == "head":
         return head_runs(cfg)
     if stage == "seeds":
-        return seed_runs(cfg)
+        return seed_runs(cfg, runs)
     raise ValueError(f"unknown stage {stage!r}, expected one of {STAGES}")
 
 

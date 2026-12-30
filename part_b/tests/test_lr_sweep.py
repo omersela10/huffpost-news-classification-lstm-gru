@@ -102,6 +102,16 @@ def test_seeds_wait_for_an_extra_step(cfg):
         sweep.seed_runs(cfg)
 
 
+def test_a_stage_can_be_planned_from_given_runs_only(cfg):
+    for r in sweep.lr_runs(cfg):
+        save(cfg, r, 0.8 if r["lr"] == 2e-5 else 0.7)    # saved: the lowest wins, 1e-5 next
+    assert len(sweep.stage_runs(cfg, "lr")) == 8
+    none = load_runs(cfg).iloc[:0]                        # as before any run is trained again
+    assert [run_name(r) for r in sweep.stage_runs(cfg, "lr", none)] == [
+        run_name(r) for r in sweep.lr_runs(cfg, none)]
+    assert len(sweep.stage_runs(cfg, "lr", none)) == 6
+
+
 def test_head_only_runs_are_never_the_best_learning_rate(cfg):
     cfg.update(lrs_lower=[])
     for r in sweep.lr_runs(cfg):
