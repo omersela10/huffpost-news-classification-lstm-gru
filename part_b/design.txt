@@ -574,3 +574,13 @@ Papers to read and cite:
               Results (val macro-F1, mean of 3 seeds): RoBERTa 0.792 at 2e-5
               (1e-5 tried, worse), BERT 0.781 at 3e-5, head only 0.684 for both.
               Teacher: RoBERTa, run roberta_s42. 13 runs, 7.4 GPU hours.
+  2026-12-30  B4 done. Decided: the student's learning rate is chosen on the
+              student with no teacher (2e-5 and 5e-5 tried, 5e-5 better), and
+              every student uses it, so the teacher is the only difference.
+              Results (val macro-F1, mean of 3 seeds): student with the teacher
+              (T=2, alpha=0.1) 0.7875, the same student with no teacher 0.7749,
+              teacher 0.7919. All 4 settings within 0.2 points of each other.
+              Teacher on train: 92% right, entropy 0.39 bits (val: 81%, 0.47),
+              so its soft targets still carry information. Student: 82 M
+              parameters, 6.1 min per epoch (teacher 125 M, 10.8 min). Most
+              students were still improving at epoch 4. 10 runs, 4.0 GPU hours.

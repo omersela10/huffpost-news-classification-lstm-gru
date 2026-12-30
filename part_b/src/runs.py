@@ -23,13 +23,15 @@ from part_b.src.models import short_name
 # Settings that make one run different from another (they are in its name and its row).
 RUN_KEYS = ["model", "lr", "batch_size", "max_epochs", "patience", "warmup_ratio",
             "weight_decay", "dropout", "max_len", "head_only", "use_description", "amp",
-            "seed", "quick", "quick_fraction", "quick_epochs"]
+            "seed", "quick", "quick_fraction", "quick_epochs",
+            "layers", "teacher", "kd_alpha", "kd_temperature"]
 # Short names for the settings in a run name.
 SHORT = {"lr": "lr", "batch_size": "bs", "max_epochs": "ep", "patience": "pat",
          "warmup_ratio": "wu", "weight_decay": "wd", "dropout": "do", "max_len": "len",
-         "use_description": "desc", "amp": "amp", "quick_fraction": "qf", "quick_epochs": "qep"}
+         "use_description": "desc", "amp": "amp", "quick_fraction": "qf", "quick_epochs": "qep",
+         "kd_alpha": "a", "kd_temperature": "T"}
 # Text columns of runs.csv: read as text, so a git commit like "0123456" stays as it is.
-TEXT_COLUMNS = ["run_name", "model", "device", "git_commit", "timestamp"]
+TEXT_COLUMNS = ["run_name", "model", "teacher", "device", "git_commit", "timestamp"]
 RESULT_COLUMNS = ["epochs_run", "best_epoch", "val_macro_f1", "val_accuracy", "val_loss",
                   "seconds_per_epoch", "trainable_params", "total_params", "fp16_flips",
                   "weights_mb", "device", "git_commit", "timestamp"]
@@ -37,12 +39,16 @@ COLUMNS = ["run_name"] + RUN_KEYS + RESULT_COLUMNS
 
 
 def run_name(cfg: dict, base: dict | None = None) -> str:
-    """bert_s42, roberta_lr3e-05_s1, bert_head_s42 ... Only settings that differ from the
-    base config are named, plus the model and the seed, so names stay short and stable."""
+    """bert_s42, roberta_lr3e-05_s1, bert_head_s42, roberta_L6_a0.1_T2_s42 ... Only settings
+    that differ from the base config are named, plus the model and the seed, so names stay
+    short and stable. The teacher is not in the name: a student of another teacher with the
+    same name is caught by load_or_train."""
     base = base or load_config(DEFAULT_CONFIG)
     parts = [short_name(cfg["model"])]
     if cfg["head_only"]:
         parts.append("head")
+    if cfg["layers"]:
+        parts.append(f"L{cfg['layers']}")
     for key in RUN_KEYS:
         if key in ("model", "seed", "head_only", "quick") or key not in SHORT:
             continue
@@ -67,11 +73,18 @@ def weights_path(cfg: dict) -> Path:
 
 
 def load_runs(cfg: dict) -> pd.DataFrame:
+    """runs.csv. Rows saved before a setting existed get its base value (e.g. older runs
+    have no teacher)."""
     path = results_dir(cfg) / "runs.csv"
     if not path.is_file():
         return pd.DataFrame(columns=COLUMNS)
-    return pd.read_csv(path, encoding="utf-8", dtype={c: str for c in TEXT_COLUMNS},
+    runs = pd.read_csv(path, encoding="utf-8", dtype={c: str for c in TEXT_COLUMNS},
                        keep_default_na=False)
+    base = load_config(DEFAULT_CONFIG)
+    for key in RUN_KEYS:
+        if key not in runs.columns:
+            runs[key] = base[key]
+    return runs
 
 
 def save_row(cfg: dict, row: dict) -> None:

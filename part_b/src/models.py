@@ -9,6 +9,7 @@ a dense layer with tanh, then the output layer. For BERT the dense layer is its 
 import re
 from pathlib import Path
 
+import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from part_b.src.config import resolve
@@ -47,16 +48,30 @@ def load_tokenizer(cfg: dict, model: str):
     return tokenizer
 
 
+def keep_layers(n: int, k: int) -> list[int]:
+    """k evenly spaced layers out of n, the first one included: 12 -> 6 gives 0, 2, 4 ... 10."""
+    if not 0 < k <= n:
+        raise ValueError(f"cannot keep {k} of {n} layers")
+    return [i * n // k for i in range(k)]
+
+
 def build_model(model: str, num_labels: int, dropout: float, head_only: bool = False,
-                **kwargs):
+                layers: int = 0, **kwargs):
     """A pre-trained encoder with a new classification head (random start).
 
     head_only: the encoder is frozen and only the head is trained: model.classifier, and for
     BERT also its pooler, so that both models train a hidden layer and an output layer.
+    layers: a smaller student made from that many evenly spaced layers of the pre-trained
+    encoder (as DistilBERT was, Lecture 8), with the same embeddings. 0 keeps all layers.
     kwargs go to from_pretrained (e.g. local_files_only=True, dtype).
     """
     net = AutoModelForSequenceClassification.from_pretrained(
         model, num_labels=num_labels, classifier_dropout=dropout, **kwargs)
+    if layers:
+        encoder = net.base_model.encoder
+        keep = keep_layers(len(encoder.layer), layers)
+        encoder.layer = torch.nn.ModuleList(encoder.layer[i] for i in keep)
+        net.config.num_hidden_layers = layers      # saved with the weights, so it loads back
     if head_only:
         for name, p in net.base_model.named_parameters():
             p.requires_grad = name.startswith("pooler.")

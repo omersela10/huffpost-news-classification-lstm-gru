@@ -77,15 +77,19 @@ and keeps the best epoch.
 | `results/predictions/val/<run>.csv` | validation predictions and logits |
 | `weights/<run>/` | FP16 weights and tokenizer, about 220 MB (BERT) |
 | `weights/tokenizers/` | a copy of each tokenizer, so that later runs need no internet |
+| `weights/teacher_logits/<teacher>.npz` | the teacher's outputs on train and val, computed once for the students |
+| `results/teacher/<teacher>.csv` | how sure the teacher is on train and val (accuracy, entropy) |
 
 Quick runs go to `results/quick/` and `weights/quick/` and are not committed.
 
 **All the fine-tuning runs at once** (13 runs here, about 7.5 hours on an 8 GB GPU):
 
 ```bash
-python part_b/scripts/sweep.py --dry-run          # list the runs and which are done
-python part_b/scripts/sweep.py                    # train the ones not done yet
+python part_b/scripts/sweep.py --stages lr head seeds --dry-run   # the runs and which are done
+python part_b/scripts/sweep.py --stages lr head seeds             # train the ones not done yet
 ```
+
+Without `--stages` the sweep runs every stage, the distillation stages below included.
 
 It tries the learning rates in `lrs` for both models, trains one head-only run per model
 (`head_only_lr`), then trains each model's best learning rate with the other seeds. When a
@@ -97,6 +101,26 @@ is closed.
 
 On an 8 GB laptop GPU, one BERT epoch takes about 11 minutes and reaches a validation
 macro-F1 of 0.77.
+
+**The distillation runs** (10 runs here, about 4 hours on an 8 GB GPU), after the fine-tuning
+runs, because the teacher is the better fine-tuned model:
+
+```bash
+python part_b/scripts/sweep.py --stages student_lr distill student_seeds
+```
+
+The student is the teacher's model with `student_layers` layers (every second layer of the
+pre-trained model). The sweep trains it with no teacher at each rate in `student_lrs`, then
+with the teacher at the best rate for every `temperatures` x `alphas` setting, then trains the
+best setting and the student with no teacher with the other seeds. One student run with the
+teacher, by hand:
+
+```bash
+python part_b/scripts/train.py --set model=roberta-base layers=6 lr=5e-5 teacher=roberta_s42 kd_alpha=0.1 kd_temperature=2
+```
+
+It needs the teacher's weights in `weights/roberta_s42/` (or its saved outputs in
+`weights/teacher_logits/`).
 
 ## Notebooks
 

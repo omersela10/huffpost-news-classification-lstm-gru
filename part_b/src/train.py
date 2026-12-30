@@ -2,7 +2,8 @@
 
 AdamW with weight decay (not on biases and LayerNorm), a linear schedule with warmup, mixed
 precision on the GPU (BF16 when the GPU has it, else FP16), validation macro-F1 after every
-epoch, early stopping, and the weights of the best epoch. The weights are saved in FP16 with
+epoch, early stopping, and the weights of the best epoch. A student run (a teacher is set)
+learns from the teacher's outputs too (distill.py). The weights are saved in FP16 with
 their tokenizer, and the check below counts the validation predictions that FP16 changes.
 """
 
@@ -19,6 +20,7 @@ from torch.nn import functional as F
 from transformers import get_linear_schedule_with_warmup
 
 from part_b.src.data import Articles, encode, make_loader
+from part_b.src.distill import kd_loss, lookup, save_confidence, teacher_logits
 from part_b.src.models import build_model, count_parameters, load_tokenizer
 from src.evaluate import scores
 from src.utils import set_seed
@@ -86,7 +88,15 @@ def fit(cfg: dict, articles: Articles, device: torch.device, log=print) -> dict:
     val_loader = make_loader(val_set, tokenizer, cfg["eval_batch_size"], False)
 
     net = build_model(cfg["model"], len(articles.classes), cfg["dropout"],
-                      cfg["head_only"]).to(device)
+                      cfg["head_only"], cfg["layers"]).to(device)
+    teacher = None
+    if cfg["teacher"]:
+        sets = {"train": train_set, "val": val_set}
+        logits = teacher_logits(cfg, sets, tokenizer, device, log)
+        save_confidence(cfg, logits, sets)
+        teacher = lookup(train_set.row_ids, logits["train"], device)
+    elif cfg["kd_alpha"] < 1:
+        raise ValueError("kd_alpha below 1 needs a teacher (the teacher setting is empty)")
     epochs = cfg["quick_epochs"] if cfg["quick"] else cfg["max_epochs"]
     optimizer = torch.optim.AdamW(param_groups(net, cfg["weight_decay"]), lr=cfg["lr"])
     total = epochs * len(train_loader)
@@ -104,7 +114,12 @@ def fit(cfg: dict, articles: Articles, device: torch.device, log=print) -> dict:
             labels = batch["labels"].to(device)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device.type, dtype=dtype, enabled=dtype is not None):
-                loss = F.cross_entropy(net(**inputs).logits.float(), labels)
+                logits = net(**inputs).logits.float()
+            if teacher is None:
+                loss = F.cross_entropy(logits, labels)
+            else:
+                loss = kd_loss(logits, teacher[batch["row_ids"].to(device)], labels,
+                               cfg["kd_alpha"], cfg["kd_temperature"])
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"training loss is {loss.item()} in epoch {epoch}")
             scaler.scale(loss).backward()
