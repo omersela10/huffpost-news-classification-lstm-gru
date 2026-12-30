@@ -71,3 +71,22 @@ def test_teacher_is_the_best_mean_and_its_first_seed(filled):
     assert t["model"] == "roberta-base" and t["lr"] == 2e-5 and type(t["lr"]) is float
     assert t["run_name"] == "roberta_s42"                 # not the luckiest seed
     assert t["margin"] == pytest.approx(0.788 - 0.780, abs=1e-4)
+
+
+def test_compare_table_side_by_side(filled):
+    cfg, runs = filled
+    t = report.compare_table(cfg, runs, {"bert-base-uncased": 30522, "roberta-base": 50265})
+    assert list(t.columns) == ["BERT", "RoBERTa", "how it was chosen"]
+    assert t.loc["learning rate", "BERT"] == "3e-05 (tried 2e-05, 3e-05, 5e-05)"
+    assert t.loc["learning rate", "RoBERTa"] == "2e-05 (tried 1e-05, 2e-05, 3e-05, 5e-05)"
+    assert t.loc["val macro-F1 (seed 42)", "RoBERTa"] == "0.7900"
+    assert t.loc["vocabulary size", "RoBERTa"] == "50,265"
+    assert t.loc["learning rate", "how it was chosen"].startswith("searched")
+    assert t.loc["batch size", "BERT"] == t.loc["batch size", "RoBERTa"] == 32
+    assert "vocabulary size" not in report.compare_table(cfg, runs).index
+
+
+def test_compare_table_says_which_run_is_missing(filled):
+    cfg, runs = filled
+    with pytest.raises(ValueError, match="roberta_s42"):
+        report.compare_table(cfg, runs[runs.run_name != "roberta_s42"])

@@ -69,3 +69,64 @@ def choose_teacher(cfg: dict, runs: pd.DataFrame) -> dict:
     return {"model": model, "lr": lr, "run_name": run_name(teacher), "cfg": teacher,
             "margin": round(float(table["val macro-F1 mean"].max()
                                   - table["val macro-F1 mean"].min()), 4)}
+
+
+DISPLAY_NAMES = {"bert": "BERT", "roberta": "RoBERTa"}
+
+# How each setting was chosen: searched on validation, or fixed with its reason.
+HOW_CHOSEN = {
+    "learning rate": "searched: best validation macro-F1",
+    "layers trained": "compared: all layers against the head only",
+    "batch size": "fixed: used in both papers",
+    "max epochs": "fixed: the time budget, early stopping can end sooner",
+    "early-stopping patience": "fixed: stop when validation macro-F1 does not improve",
+    "warm-up": "fixed: as in the BERT fine-tuning code (RoBERTa paper: 6%)",
+    "weight decay": "fixed: the value BERT and RoBERTa were pre-trained with",
+    "dropout": "fixed: the value BERT and RoBERTa were pre-trained with",
+    "max tokens": "measured on the data: nearly every text fits",
+}
+
+
+def compare_table(cfg: dict, runs: pd.DataFrame, vocab: dict | None = None) -> pd.DataFrame:
+    """The two models side by side at their best learning rate: every setting with how it
+    was chosen, then what it gave (first seed, and the mean over the seeds) and what it cost.
+    `vocab` (model -> vocabulary size) adds the tokenizer row when given."""
+    rows = runs.set_index("run_name")
+    seeds = seeds_table(cfg, runs)
+    cols = {}
+    for m in cfg["models"]:
+        lr = best_lr(cfg, m, runs)
+        tried = sorted(c["lr"] for c in lr_runs(cfg, runs) if c["model"] == m)
+        name = run_name({**cfg, "model": m, "lr": lr, "head_only": False,
+                         "seed": cfg["seeds"][0]})
+        if name not in rows.index:
+            raise ValueError(f"the run {name} is not done yet")
+        r = rows.loc[name]
+        s = seeds.loc[short_name(m)]
+        first, n = cfg["seeds"][0], int(s["seeds"])
+        col = {"pre-trained model": m}
+        if vocab:
+            col["vocabulary size"] = f"{vocab[m]:,}"
+        col |= {
+            "learning rate": f"{lr:g} (tried {', '.join(f'{x:g}' for x in tried)})",
+            "layers trained": "all" if not r.head_only else "head only",
+            "batch size": int(r.batch_size),
+            "max epochs": int(r.max_epochs),
+            "early-stopping patience": int(r.patience),
+            "warm-up": f"{r.warmup_ratio:.0%} of the steps",
+            "weight decay": r.weight_decay,
+            "dropout": r.dropout,
+            "max tokens": int(r.max_len),
+            "epochs run / best epoch": f"{int(r.epochs_run)} / {int(r.best_epoch)}",
+            f"val macro-F1 (seed {first})": f"{r.val_macro_f1:.4f}",
+            f"val macro-F1, mean ± std of {n} seeds":
+                f"{s['val macro-F1 mean']:.4f} ± {s['val macro-F1 std']:.4f}",
+            f"val accuracy, mean of {n} seeds": f"{s['val accuracy mean']:.4f}",
+            "parameters": f"{int(r.total_params) / 1e6:.1f} M",
+            "saved weights (FP16)": f"{r.weights_mb:.0f} MB",
+            "minutes per epoch": f"{r.seconds_per_epoch / 60:.1f}",
+        }
+        cols[short_name(m)] = col
+    t = pd.DataFrame(cols).rename(columns=DISPLAY_NAMES)
+    t["how it was chosen"] = [HOW_CHOSEN.get(i, "") for i in t.index]
+    return t.rename_axis("setting")
