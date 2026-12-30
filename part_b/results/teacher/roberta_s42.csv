@@ -1,0 +1,3 @@
+split,articles,accuracy,mean top probability,entropy T=1,entropy T=2,entropy T=4
+train,167196,0.9211,0.9114,0.3901,1.3397,2.4957
+val,20862,0.8071,0.8877,0.4686,1.4055,2.513

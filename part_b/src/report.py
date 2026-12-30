@@ -1,10 +1,12 @@
-"""Tables of the fine-tuning results, for the notebook and the paper (validation only)."""
+"""Tables of the fine-tuning and distillation results, for the notebooks and the paper
+(validation only)."""
 
 import pandas as pd
 
 from part_b.src.models import short_name
 from part_b.src.runs import run_name
-from part_b.src.sweep import best_lr, best_runs, head_runs, lr_runs
+from part_b.src.sweep import best_distill, best_lr, best_runs, control_run, distill_runs, \
+    head_runs, lr_runs, student_lr_runs, teacher_run
 
 
 def lr_table(cfg: dict, runs: pd.DataFrame) -> pd.DataFrame:
@@ -130,3 +132,62 @@ def compare_table(cfg: dict, runs: pd.DataFrame, vocab: dict | None = None) -> p
     t = pd.DataFrame(cols).rename(columns=DISPLAY_NAMES)
     t["how it was chosen"] = [HOW_CHOSEN.get(i, "") for i in t.index]
     return t.rename_axis("setting")
+
+
+def _row(rows: pd.DataFrame, run: dict) -> pd.Series:
+    name = run_name(run)
+    if name not in rows.index:
+        raise ValueError(f"the run {name} is not done yet")
+    return rows.loc[name]
+
+
+def student_lr_table(cfg: dict, runs: pd.DataFrame) -> pd.DataFrame:
+    """The student with no teacher at each learning rate tried (first seed)."""
+    rows = runs.set_index("run_name")
+    out = []
+    for run in student_lr_runs(cfg, runs):
+        r = _row(rows, run)
+        out.append({"learning rate": f"{run['lr']:g}", "run": run_name(run),
+                    "val macro-F1": round(r.val_macro_f1, 4),
+                    "epochs run / best epoch": f"{int(r.epochs_run)} / {int(r.best_epoch)}"})
+    return pd.DataFrame(out).set_index("learning rate")
+
+
+def distill_table(cfg: dict, runs: pd.DataFrame) -> pd.DataFrame:
+    """Validation macro-F1 of the student that learns from the teacher, for every temperature
+    (rows) and alpha (columns), first seed, best epoch in ()."""
+    rows = runs.set_index("run_name")
+    table = {}
+    for run in distill_runs(cfg, runs):
+        r = _row(rows, run)
+        table.setdefault(f"alpha {run['kd_alpha']:g}", {})[f"T = {run['kd_temperature']:g}"] = \
+            f"{r.val_macro_f1:.4f} ({int(r.best_epoch)})"
+    return pd.DataFrame(table).rename_axis("temperature")
+
+
+def distill_summary(cfg: dict, runs: pd.DataFrame) -> pd.DataFrame:
+    """The teacher, the best student that learns from it and the same student with no teacher:
+    mean and spread over the seeds, size and training time."""
+    rows = runs.set_index("run_name")
+    teacher = teacher_run(cfg, runs)
+    best = best_distill(cfg, runs)
+    control = control_run(cfg, best["lr"], runs)
+    kinds = {"teacher": teacher,
+             f"student with the teacher (T={best['kd_temperature']:g}, "
+             f"alpha={best['kd_alpha']:g})": best,
+             "student with no teacher": control}
+    out = []
+    for kind, run in kinds.items():
+        r = pd.DataFrame([_row(rows, {**run, "seed": s}) for s in cfg["seeds"]])
+        first = r.iloc[0]
+        out.append({"model": kind,
+                    "layers": int(first.layers) or 12,          # 0 = all the layers of a base model
+                    "parameters (M)": round(first.total_params / 1e6, 1),
+                    "learning rate": f"{run['lr']:g}",
+                    "seeds": len(r),
+                    "val macro-F1 mean": round(r.val_macro_f1.mean(), 4),
+                    "val macro-F1 std": round(r.val_macro_f1.std(ddof=1), 4),
+                    "val accuracy mean": round(r.val_accuracy.mean(), 4),
+                    "min per epoch": round(r.seconds_per_epoch.mean() / 60, 1),
+                    "saved weights (MB)": round(first.weights_mb)})
+    return pd.DataFrame(out).set_index("model")

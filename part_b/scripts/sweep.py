@@ -1,6 +1,8 @@
-"""Run the fine-tuning sweep: learning rates, head only, then more seeds of the best.
+"""Run the fine-tuning and distillation sweep: learning rates, head only, more seeds of the
+best, then the student with and without the teacher (part_b/src/sweep.py lists the stages).
 
-    python part_b/scripts/sweep.py                       # everything (about 7.5 GPU hours)
+    python part_b/scripts/sweep.py                       # everything
+    python part_b/scripts/sweep.py --stages student_lr distill student_seeds   # the student
     python part_b/scripts/sweep.py --stages lr head      # some stages only
     python part_b/scripts/sweep.py --set quick=true      # every run small, a few minutes
     python part_b/scripts/sweep.py --dry-run             # only list the runs
@@ -22,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from part_b.src.config import DEFAULT_CONFIG, load_config  # noqa: E402
 from part_b.src.runs import load_or_train, load_runs, run_name  # noqa: E402
-from part_b.src.sweep import STAGES, stage_runs  # noqa: E402
+from part_b.src.sweep import KD_STAGES, STAGES, stage_runs  # noqa: E402
 from part_b.src.train import pick_device  # noqa: E402
 
 
@@ -30,7 +32,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--config", default=DEFAULT_CONFIG, help="settings file")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="change settings")
-    p.add_argument("--stages", nargs="*", default=list(STAGES), choices=STAGES)
+    p.add_argument("--stages", nargs="*", default=list(STAGES + KD_STAGES),
+                   choices=STAGES + KD_STAGES)
     p.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     p.add_argument("--dry-run", action="store_true", help="list the runs, train nothing")
     args = p.parse_args(argv)

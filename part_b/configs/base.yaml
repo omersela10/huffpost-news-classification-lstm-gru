@@ -35,9 +35,15 @@ seeds: [42, 1, 2]
 seed: 42
 
 # Distillation
-student_layers: 6           # every second layer of the pre-trained model
-temperatures: [2, 4]
-alphas: [0.1, 0.5]          # weight of the true label, 1.0 = the control (no teacher)
+layers: 0                   # layers of one run's model: 0 = all, else a student made from
+                            # evenly spaced layers of the pre-trained model
+teacher: ""                 # the run whose outputs a student learns from ("" = none)
+kd_alpha: 1.0               # weight of the true label in the loss, 1.0 = no teacher
+kd_temperature: 1.0         # softens the outputs of both models in the teacher part
+student_layers: 6           # the students of the sweep: every second layer
+student_lrs: [2.0e-5, 5.0e-5]   # tried on the student with no teacher, the best is used for all
+temperatures: [2.0, 4.0]
+alphas: [0.1, 0.5]
 
 # Pruning
 prune_levels: [0.1, 0.3, 0.5, 0.7]

@@ -6,15 +6,22 @@
     2. head only: every model with only its head trained (`head_only_lr`), the first seed
     3. seeds: every model with its best learning rate (validation macro-F1) and the other seeds
 
+Then the distillation stages (KD_STAGES), with the better model as the teacher:
+    4. student lr: the student with no teacher (the control) at each rate in `student_lrs`
+    5. distillation: the student with the teacher, every temperature and alpha, at the best rate
+    6. student seeds: the best distillation setting and the control with the other seeds
+
 Every run goes through load_or_train, so a run that is already done is skipped, and a sweep
 that stopped can simply be started again.
 """
 
 import pandas as pd
 
+from part_b.src.config import load_config
 from part_b.src.runs import load_runs, run_name
 
 STAGES = ("lr", "head", "seeds")
+KD_STAGES = ("student_lr", "distill", "student_seeds")
 
 
 def _lr_run(cfg: dict, model: str, lr: float) -> dict:
@@ -78,6 +85,67 @@ def seed_runs(cfg: dict, runs: pd.DataFrame | None = None) -> list[dict]:
     return out
 
 
+def teacher_run(cfg: dict, runs: pd.DataFrame | None = None) -> dict:
+    """The teacher: the first seed of the model with the best mean validation macro-F1."""
+    from part_b.src.report import choose_teacher            # report uses this module
+
+    base = load_config()        # a fine-tuned model, whatever student settings cfg has
+    cfg = {**cfg, **{k: base[k] for k in ("layers", "teacher", "kd_alpha", "kd_temperature")}}
+    runs = load_runs(cfg) if runs is None else runs
+    return choose_teacher(cfg, runs)["cfg"]
+
+
+def control_run(cfg: dict, lr: float, runs: pd.DataFrame | None = None,
+                seed: int | None = None) -> dict:
+    """The student trained the normal way (no teacher): the teacher's model and settings
+    with fewer layers."""
+    t = teacher_run(cfg, runs)
+    return {**t, "layers": cfg["student_layers"], "teacher": "", "kd_alpha": 1.0,
+            "kd_temperature": load_config()["kd_temperature"], "lr": lr,
+            "seed": cfg["seeds"][0] if seed is None else seed}
+
+
+def _best(cfg: dict, plan: list[dict], runs: pd.DataFrame, what: str) -> dict:
+    """The run of `plan` with the best validation macro-F1 (a tie goes to the earlier one)."""
+    f1 = dict(zip(runs.run_name, runs.val_macro_f1))
+    missing = [run_name(r) for r in plan if run_name(r) not in f1]
+    if missing:
+        raise ValueError(f"the {what} runs are not all done yet: {missing}")
+    return max(plan, key=lambda r: (f1[run_name(r)], -plan.index(r)))
+
+
+def student_lr_runs(cfg: dict, runs: pd.DataFrame | None = None) -> list[dict]:
+    runs = load_runs(cfg) if runs is None else runs
+    return [control_run(cfg, lr, runs) for lr in sorted(cfg["student_lrs"])]
+
+
+def student_lr(cfg: dict, runs: pd.DataFrame | None = None) -> float:
+    """The best rate for the student with no teacher (the lower one in a tie), used for every
+    student so that the teacher is the only difference."""
+    runs = load_runs(cfg) if runs is None else runs
+    return float(_best(cfg, student_lr_runs(cfg, runs), runs, "student learning-rate")["lr"])
+
+
+def distill_runs(cfg: dict, runs: pd.DataFrame | None = None) -> list[dict]:
+    runs = load_runs(cfg) if runs is None else runs
+    control = control_run(cfg, student_lr(cfg, runs), runs)
+    teacher = run_name(teacher_run(cfg, runs))
+    return [{**control, "teacher": teacher, "kd_alpha": a, "kd_temperature": t}
+            for t in cfg["temperatures"] for a in cfg["alphas"]]
+
+
+def best_distill(cfg: dict, runs: pd.DataFrame | None = None) -> dict:
+    runs = load_runs(cfg) if runs is None else runs
+    return _best(cfg, distill_runs(cfg, runs), runs, "distillation")
+
+
+def student_seed_runs(cfg: dict, runs: pd.DataFrame | None = None) -> list[dict]:
+    runs = load_runs(cfg) if runs is None else runs
+    best = best_distill(cfg, runs)
+    control = control_run(cfg, best["lr"], runs)
+    return [{**r, "seed": s} for r in (best, control) for s in cfg["seeds"][1:]]
+
+
 def stage_runs(cfg: dict, stage: str, runs: pd.DataFrame | None = None) -> list[dict]:
     """The runs of a stage, as far as the results so far tell (`runs`, or all saved runs): the
     learning-rate stage can grow after its runs are done, so a caller trains and asks again
@@ -88,7 +156,13 @@ def stage_runs(cfg: dict, stage: str, runs: pd.DataFrame | None = None) -> list[
         return head_runs(cfg)
     if stage == "seeds":
         return seed_runs(cfg, runs)
-    raise ValueError(f"unknown stage {stage!r}, expected one of {STAGES}")
+    if stage == "student_lr":
+        return student_lr_runs(cfg, runs)
+    if stage == "distill":
+        return distill_runs(cfg, runs)
+    if stage == "student_seeds":
+        return student_seed_runs(cfg, runs)
+    raise ValueError(f"unknown stage {stage!r}, expected one of {STAGES + KD_STAGES}")
 
 
 def best_runs(cfg: dict, runs: pd.DataFrame | None = None) -> pd.DataFrame:
