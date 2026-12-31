@@ -46,7 +46,8 @@ temperatures: [2.0, 4.0]
 alphas: [0.1, 0.5]
 
 # Pruning
-prune_levels: [0.1, 0.3, 0.5, 0.7]
+prune_levels: [0.1, 0.3, 0.5, 0.7]   # share of the encoder's linear weights set to zero
+prune_max_drop: 0.01        # the level chosen: the highest that loses at most this much val macro-F1
 
 # Speed measurements
 cpu_threads: 4              # fixed, so CPU times are comparable

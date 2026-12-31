@@ -191,3 +191,46 @@ def distill_summary(cfg: dict, runs: pd.DataFrame) -> pd.DataFrame:
                     "min per epoch": round(r.seconds_per_epoch.mean() / 60, 1),
                     "saved weights (MB)": round(first.weights_mb)})
     return pd.DataFrame(out).set_index("model")
+
+
+# --- compression ---
+
+def _kind(cfg: dict, runs: pd.DataFrame, source: str) -> str:
+    return "teacher" if source == run_name(teacher_run(cfg, runs)) else "student"
+
+
+def compression_table(cfg: dict, runs: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
+    """Every compressed version against its FP32 original: quality, size and how many answers
+    changed (validation set)."""
+    out = []
+    for _, r in rows.iterrows():
+        base = rows[(rows.source == r.source) & (rows.method == "fp32")].iloc[0]
+        level = f" {float(r.level):.0%}" if r.method == "prune" else ""
+        out.append({"model": _kind(cfg, runs, r.source), "version": f"{r.method.upper()}{level}"
+                    .replace("PRUNE", "pruned"),
+                    "device": r.device,
+                    "val macro-F1": round(float(r.val_macro_f1), 4),
+                    "change (points)": round(100 * (float(r.val_macro_f1)
+                                                    - float(base.val_macro_f1)), 2),
+                    "size (MB)": round(float(r.size_mb)),
+                    "times smaller": round(float(base.size_mb) / float(r.size_mb), 1),
+                    "non-zero weights (M)": round(int(r.nonzero_params) / 1e6, 1),
+                    "answers changed": f"{float(r.flips):.2%}",
+                    "right to wrong": f"{float(r.right_to_wrong):.2%}",
+                    "wrong to right": f"{float(r.wrong_to_right):.2%}",
+                    "KL (nats)": round(float(r.kl), 4)})
+    return pd.DataFrame(out).set_index(["model", "version"])
+
+
+def per_class_f1(cfg: dict, variants: list[str], classes: list[str]) -> pd.DataFrame:
+    """Validation F1 of every class for each version (from its saved predictions)."""
+    from sklearn.metrics import f1_score
+
+    from part_b.src.runs import results_dir
+
+    table = {}
+    for v in variants:
+        p = pd.read_csv(results_dir(cfg) / "predictions" / "val" / f"{v}.csv", encoding="utf-8")
+        table[v] = f1_score(p.label, p.pred, labels=range(len(classes)), average=None,
+                            zero_division=0)
+    return pd.DataFrame(table, index=pd.Index(classes, name="class")).round(4)

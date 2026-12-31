@@ -584,3 +584,20 @@ Papers to read and cite:
               so its soft targets still carry information. Student: 82 M
               parameters, 6.1 min per epoch (teacher 125 M, 10.8 min). Most
               students were still improving at epoch 4. 10 runs, 4.0 GPU hours.
+  2026-12-31  B5 done. Decided: only the teacher is pruned (the student gets
+              FP16 and INT8). Pruning: global magnitude over the encoder's
+              linear weights, no retraining, levels 0.1/0.3/0.5/0.7, the level
+              chosen is the highest that loses at most 1 point (prune_max_drop).
+              Results (val macro-F1, change from FP32): FP16 no change for both,
+              half the size. INT8 teacher -1.37 (0.7789, 3.9x smaller, 8.2% of
+              the answers changed), INT8 student -0.29 (0.7853, 85 MB). Pruned
+              teacher: 10% -0.20, 30% -2.23, 50% and 70% broken (0.47, 0.05), so
+              10% is chosen. Sparse storage is smaller only from 50% zeros (27%
+              smaller at 70%). Best trade-off: the student in INT8, 5.9x smaller
+              than the teacher in FP32 for 0.73 points. The teacher's INT8 loss
+              is spread over all its linear layers (the INT8 embeddings change
+              only 0.03% of the answers, per-channel scales beat per-tensor).
+              QAT for the teacher (section 6, INT8 loss above 1 point): not
+              done, by the team's choice. 3 methods already (2 required), the
+              INT8 loss is reported as it is, QAT goes to future work.
+              Speed and test scores are measured in B6.
