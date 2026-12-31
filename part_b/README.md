@@ -122,6 +122,20 @@ python part_b/scripts/train.py --set model=roberta-base layers=6 lr=5e-5 teacher
 It needs the teacher's weights in `weights/roberta_s42/` (or its saved outputs in
 `weights/teacher_logits/`).
 
+**The compressed versions** (about 30 minutes, INT8 on the CPU), after the distillation runs:
+
+```bash
+python part_b/scripts/compress.py --dry-run       # the versions and which are done
+python part_b/scripts/compress.py                 # build and score the ones not done yet
+```
+
+The teacher in FP16, INT8 and pruned at each level of `prune_levels`, and the best student in
+FP16 and INT8, each compared with its FP32 original on the validation set. Nothing is trained:
+each version is built from the saved weights. A row per version goes to
+`results/compression.csv`, with the validation predictions in `results/predictions/val/` and,
+for pruning, the share of zeros in each layer in `results/sparsity/`. The pruning level used
+later is the highest that loses at most `prune_max_drop` of validation macro-F1.
+
 ## Notebooks
 
 One notebook per stage, `notebooks/01_data.ipynb`, `02_...`, combined into the submission
