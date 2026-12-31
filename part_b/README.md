@@ -136,6 +136,39 @@ each version is built from the saved weights. A row per version goes to
 for pruning, the share of zeros in each layer in `results/sparsity/`. The pruning level used
 later is the highest that loses at most `prune_max_drop` of validation macro-F1.
 
+**The test scores** (about 30 minutes), once, after everything above is chosen on validation:
+
+```bash
+python part_b/scripts/final_test.py --dry-run     # the final models and which are scored
+python part_b/scripts/final_test.py               # score the ones not scored yet
+```
+
+BERT and RoBERTa at their best learning rate, the student with and without the teacher (3
+seeds each), and the compressed versions. The test predictions and logits of each go to
+`results/predictions/test/`. The notebook joins them with Part A's LSTM and GRU test
+predictions (`results/test/` at the top of the repo), for the same articles.
+
+**The speed** (about 40 minutes), with nothing else running on the PC and, on a laptop, the
+charger in:
+
+```bash
+python part_b/scripts/benchmark.py --dry-run      # what is measured and what is done
+python part_b/scripts/benchmark.py                # measure the rest
+```
+
+Model time only, on the first `latency_texts` validation texts, one at a time (batch 1) and
+64 at a time (the same texts), after `latency_warmup` warm-up passes,
+the median of `latency_repeats` passes, with `cpu_threads` CPU threads. CPU and GPU are
+measured apart. It needs Part A's checkpoints for the LSTM and GRU. One row per model,
+version, device and batch size goes to `results/benchmark.csv`.
+
+**The error sample**: the notebook of the analysis writes `results/analysis/error_sample.csv`
+once, a fixed sample of test articles that every model gets wrong. Two people fill the columns
+`rater_1` and `rater_2` on their own, each with one kind per article: `label`, `several`,
+`little` or `model` (the notebook explains each). The notebook then reports their agreement
+(Cohen's kappa). It never writes over a filled file. In Excel, save it as "CSV UTF-8"
+(plain "CSV" is read too, but may lose characters that are not in the Windows code page).
+
 ## Notebooks
 
 One notebook per stage, `notebooks/01_data.ipynb`, `02_...`, combined into the submission
