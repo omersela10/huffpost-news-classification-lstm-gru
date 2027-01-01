@@ -2,7 +2,7 @@
  NLP COURSE PROJECT - PART B - DESIGN
  News category classification with pre-trained models + model compression
  Assignment: part_b/NLP_part_b.pdf (60% of the grade). Part A design: design.txt
- Status: v0.3 - 2026-12-26 (models and compression methods decided)
+ Status: v0.4 - 2027-01-01 (B0-B6 done, B7 open: section 16)
 ================================================================================
 
 0. GOAL AND DELIVERABLES
@@ -11,15 +11,17 @@ Goal: fine-tune pre-trained models on the SAME task as Part A, compare them,
 then compress the best one in at least two ways and compare the methods.
 
 The assignment requires:
-  [ ] at least 2 different pre-trained models (Hugging Face, PyTorch)
-  [ ] at least 2 different compression methods, compared with each other
+  [x] at least 2 different pre-trained models (Hugging Face, PyTorch):
+      BERT and RoBERTa (B3)
+  [x] at least 2 different compression methods, compared with each other:
+      distillation, INT8 and FP16, pruning (B4, B5, B6)
   [ ] ZIP with:
         - one Jupyter notebook: data, training, compression, evaluation.
           Runs top to bottom with no errors, with the trained weights as input
         - the trained weights
         - a paper in English, PDF, up to 6 pages, ACL / EMNLP style
   [ ] paper sections: introduction, models, compression, experiments and
-      results, analysis and conclusions
+      results, analysis and conclusions (content in section 16)
   Anything that is not written in the paper does not count for the grade.
 
 Grading: functionality, readability, quality (organized, easy to run and
@@ -298,9 +300,9 @@ per model.
     WORLD & U.S. NEWS are the ones to watch, they are defined by audience or
     region and not by topic.
   - Errors: articles that all models get wrong. Read a sample of about 100 and
-    sort them: label noise, several correct topics, too little text. Two of us
-    sort the same sample and we report Cohen's kappa (Lecture 6.2 part 1,
-    slide 9).
+    sort them: label noise, several correct topics, too little text, or the
+    models are wrong. Two of us sort the same sample and we report Cohen's
+    kappa (Lecture 6.2 part 1, slide 9). The task is in section 16.
   - Which classes lose the most after each compression method?
   - Do our results agree with the lecture's expectations (S21, S28, S35)?
     DistilBERT kept 97% of BERT's score with 40% fewer parameters. Do we?
@@ -416,6 +418,7 @@ reviewed and merged before the next one that needs it.
         analysis with kappa.
   B7  Submission
         notebook finished and tested on a PC with no GPU, paper, ZIP.
+        The task list is in section 16.
 
 Order: B0 -> B1 -> B2 -> B3 -> B4 -> B6 -> B7, with B5 code in parallel from B2.
 The paper starts in B3: each section is written when its results are ready.
@@ -498,10 +501,12 @@ For the lecturer:
   - Exact submission date? (team answer: in 4-6 weeks, section 10)
   - Maximum ZIP size? If about 0.75 GB is too big, is a link to the weights OK?
   - Do references count in the 6 pages?
-For the team (to decide after reading this design):
-  - Owners of the three tracks (section 10).
-  - Which optional parts to plan for: DeBERTa-v3, distilroberta-base, NF4,
-    retraining after pruning. With 4-6 weeks, only after weeks 1-5 are done.
+For the team:
+  - Who writes which section of the paper (section 16).
+  - Who are the two raters of the error sample (section 16).
+  - Answered: DeBERTa-v3 dropped (B3), QAT not done (B5). distilroberta-base,
+    NF4 and retraining after pruning were not done, they go to future work
+    unless the team decides otherwise before B7.
 
 
 14. CLASS MATERIAL AND PAPERS
@@ -526,6 +531,7 @@ Papers to read and cite:
   Magnitude pruning Han et al., 2015        arXiv 1506.02626   (S23)
   Pruning BERT      Gordon et al., 2020     arXiv 2002.08307
   Dataset           Misra, 2022             arXiv 2209.11429
+  Fine-tuning BERT  Sun et al., 2019        arXiv 1905.05583   (small lr)
   DeBERTaV3         He et al., 2021         arXiv 2111.09543   (optional)
 
 
@@ -601,3 +607,168 @@ Papers to read and cite:
               done, by the team's choice. 3 methods already (2 required), the
               INT8 loss is reported as it is, QAT goes to future work.
               Speed and test scores are measured in B6.
+  2026-12-31  B6 done (one PR for the test scores, speed and analysis, team
+              choice). Test macro-F1 (mean of 3 seeds, 95% bootstrap over
+              articles and seeds): RoBERTa 0.7932, student with the teacher
+              0.7861, BERT 0.7846, student with no teacher 0.7772, LSTM 0.7579,
+              GRU 0.7540. Same order as validation, no model moves more than 0.6
+              points. Real differences: RoBERTa - BERT 0.87, teacher's gain 0.89,
+              RoBERTa - student 0.71, every pre-trained model above the LSTM. Not
+              real: student - BERT, LSTM - GRU. INT8 on test: teacher -1.22,
+              student -0.28 (both real), FP16 and pruning 10% no change.
+              Speed (one PC, CPU 4 threads, batch 1): RoBERTa 26.9 ms, student
+              13.8, student INT8 8.3 (about as fast as the LSTM, 7.9), RoBERTa
+              INT8 16.0, pruning 10% no faster. GPU: FP16 2x at batch 1, 4x at
+              64. On the CPU batches of 64 are no faster per article for the
+              pre-trained models: padding adds 51% tokens (the RNNs skip it).
+              BERT and RoBERTa equally fast (within 4%). The compression methods
+              side by side (first seed, against RoBERTa FP32): FP16 no change,
+              2x smaller and faster (GPU), INT8 -1.22, 3.9x smaller, 1.7x faster,
+              distillation -0.88, 1.5x smaller, 2x faster, pruning 10% gives
+              nothing back, distillation + INT8 -1.16, 5.9x smaller, 3.2x faster
+              (the best trade-off on a CPU).
+              Analysis: pre-training helps every class in both models (BERT
+              1.25-3.87 points over the LSTM, RoBERTa 2.43-4.88, the most in
+              BUSINESS), RoBERTa ahead of BERT in every class, the same confused
+              pairs as the LSTM (BERT mixes up POLITICS and WORLD & U.S. NEWS a
+              little more often than the LSTM), 7.3% of test articles wrong in
+              all 18 models. Error sample of 100 written to
+              results/analysis/error_sample.csv: the two raters (team) still
+              have to sort it, then kappa shows in the analysis notebook.
+  2027-01-01  Design v0.4: the assignment checklist updated, the B7 tasks, the
+              team tasks and what the paper must include written down
+              (section 16), open questions updated (section 13).
+
+
+16. B7 TASKS, TEAM TASKS AND THE PAPER
+--------------------------------------------------------------------------------
+Requirements check (2027-01-01), against part_b/NLP_part_b.pdf and the
+general rules of NLP_part_a.pdf that Part B keeps (same task, same data):
+
+  Requirement                            From     Status   Where
+  ------------------------------------   ------   ------   --------------------
+  Same task and data as Part A, the      A, B     done     Part 1 (data), same
+  6-8 merged classes                                       split and class numbers
+  At least 2 pre-trained models from     B        done     BERT, RoBERTa (Part 2)
+  Hugging Face, in PyTorch
+  Compare the models                     B        done     Part 2 (validation,
+                                                           seeds, curves, head
+                                                           only, cost), Part 5
+                                                           (test, real
+                                                           differences, speed),
+                                                           Part 6 (per class,
+                                                           confused pairs)
+  At least 2 compression methods         B        done     distillation (Part 3),
+                                                           INT8, FP16, pruning
+                                                           (Part 4)
+  Compare the compression methods        B        done     Part 4 (validation),
+                                                           Part 5 (test, speed,
+                                                           methods side by side),
+                                                           Part 6 (per class)
+  EDA that leads to preprocessing        A        done     Part 1: token lengths,
+  choices                                                  max_len, no cleaning
+  Hyperparameters: what was tried,       A, B     done     learning rates, head
+  what helped, what did not, and why                       only, T and alpha,
+                                                           pruning levels
+  Choices made on a validation set we    A        done     test used once, Part 5
+  define
+  Code in clear functions (data, model,  A        done     part_b/src/, tests
+  training, evaluation)
+  No hardcoded values: data path and     A, B     done     configs/base.yaml,
+  settings as arguments                                    --set in every script,
+                                                           claims cells check the
+                                                           numbers in the text
+  Easy to run and to reproduce           B        done     seeds, load-or-train,
+                                                           README, QUICK mode
+  One notebook: data, training,          B        done     part_b.ipynb, 6 parts
+  compression, evaluation
+  Runs top to bottom with no errors      B        done     clean CPU run, QUICK
+  ... with the trained weights as input  B        OPEN     default run below
+  The trained weights in the ZIP         B        OPEN     weights below
+  Paper, English, ACL/EMNLP, 6 pages     B        OPEN     paper below
+  Paper sections: introduction, models   B        OPEN     paper below
+  and why, compression, experiments with
+  tables or figures, analysis: what
+  worked, what did not and why
+  Names, IDs and the code link at the    A report OPEN     paper below (as in the
+  top of the paper                                         Part A report)
+  Only what is in the paper is graded    B        OPEN     paper below
+
+Team tasks (people, not code):
+  [ ] Error sample: two people sort the 100 articles of
+      part_b/results/analysis/error_sample.csv, each on their own, without
+      seeing the other's column. One word per article in rater_1 or rater_2:
+        label     the label looks wrong: the text is clearly about another class
+        several   the text fits the label and the predicted class both
+        little    too little text to tell (very short, or no clear topic)
+        model     the label is right and clear: the models are wrong
+      In Excel, save as "CSV UTF-8". About 30-45 minutes per person. Do not
+      make the two columns agree afterwards: the disagreement is what kappa
+      measures. The analysis notebook then shows the shares and kappa, and the
+      file is committed in a PR.
+  [ ] Ask the lecturer the questions of section 13 (ZIP size, a link to the
+      weights, do references count in the 6 pages). The ZIP plan depends on it.
+  [ ] Decide who writes which section of the paper.
+
+Code and submission tasks:
+  [ ] Notebook default run (section 8): load the trained weights from
+      part_b/weights/, score a fixed sample of 2,000 test articles live on
+      CPU, check that the predictions equal the saved ones, build INT8 and
+      pruned models in the notebook. Under 10 minutes on a CPU, no internet
+      once the weights are there.
+  [ ] Weights (section 9): one seed per shipped model in FP16 (BERT,
+      RoBERTa, the student with the teacher), with their tokenizer files, on a
+      GitHub Release. The notebook downloads them once when the folder is
+      empty.
+  [ ] part_b/scripts/make_submission.py builds the ZIP (as in Part A): the
+      merged notebook and the paper on top, part_b/ code, the shared data and
+      the Part A modules it imports, pinned requirements, the weights (or the
+      link, per the lecturer's answer).
+  [ ] Rerun the analysis notebook once the raters are done, merge the
+      notebooks again, all claims cells pass.
+  [ ] Test: unzip in a clean folder on a PC with no GPU (Windows or Mac if
+      possible), install the requirements, run the notebook top to bottom.
+  Done when: the ZIP runs on a clean PC with no errors and the paper PDF is
+  at most 6 pages.
+
+The paper (ACL / EMNLP style, up to 6 pages, in part_b/paper/, numbers taken
+from the notebook tables, no milestone names):
+  - At the top: the names and IDs of the three of us and the link to the code,
+    as in the Part A report.
+  - Sections: introduction, models, compression, experiments and results,
+    analysis, conclusions. It answers Q1-Q4 (section 0).
+  - Tables: the two models (Part 2 side by side), test scores with intervals
+    and the real differences (Part 5), the compression methods side by side
+    (Part 5).
+  - Main figure: test macro-F1 against size and against CPU latency.
+  - Settings and where they come from, with citations: BERT (Devlin et al.,
+    Sec. 4.1: lr 5e-5 to 2e-5 chosen on Dev, batch 32, 3 epochs) and RoBERTa
+    (Liu et al., Sec. 5.1: lr 1e-5 to 3e-5, batch 16 or 32, 6% warm-up and
+    linear decay, 10 epochs with early stopping). In text, not a table.
+  - AdamW, linear warm-up, BF16 mixed precision, early stopping and dynamic
+    padding are the standard BERT fine-tuning recipe, not course material:
+    say so with the citation. The NLP ideas themselves are from the lectures
+    (Lectures 3-5, 8, 6.2).
+  - Why fine-tuning needs a small learning rate: catastrophic forgetting
+    (Sun et al., 2019).
+  - Teacher and student explained, and the framing of both comparisons:
+    quality against cost (models, then compression methods).
+  - Only 2 models (DeBERTa dropped by team choice).
+  - Honest about the search: the edge rule (try 1e-5 when 2e-5 wins) was
+    added after the seed runs. RoBERTa at 1e-5 lost, so nothing changed.
+  - Pre-training data: 16 GB of text for BERT, 160 GB for RoBERTa. RoBERTa's
+    includes CC-News (Sep 2016 - Feb 2019), so it may have seen some HuffPost
+    articles (not our labels, section 3). The check by article date in
+    section 3 was not done: either do it in B7 or say it is not checked.
+  - Significance: 3 seeds and a bootstrap over articles and seeds. Which
+    differences are real and which are not (student - BERT, LSTM - GRU).
+  - Speed was measured on one PC (CPU 4 threads, GPU laptop): why batches do
+    not help the pre-trained models on CPU (padding adds 51% tokens, the RNNs
+    skip it).
+  - What did not work: pruning 50% and more breaks the model, zeroed weights
+    are not faster, torchao INT8 was about 40x slower, the teacher loses more
+    than 1 point in INT8.
+  - Future work: QAT for the teacher, retraining after pruning, the optional
+    models and NF4.
+  - Analysis: per-class gains, confused pairs, the articles all models get
+    wrong, the error kinds and kappa of the two raters.
