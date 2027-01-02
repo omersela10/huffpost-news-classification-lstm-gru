@@ -20,7 +20,8 @@ from src.preprocess import build_text
 
 @dataclass
 class Articles:
-    frame: pd.DataFrame          # row_id, split, label, y (class number), text
+    frame: pd.DataFrame          # row_id, split, category (the original one), label,
+                                 # y (class number), text
     classes: list[str]           # class number -> name
 
     def part(self, split: str) -> pd.DataFrame:
@@ -38,7 +39,8 @@ def load_articles(cfg: dict) -> Articles:
         text=[build_text(h, d, cfg["use_description"])
               for h, d in zip(df.headline, df.short_description)],
         y=df.label.map(index).astype(np.int64))
-    return Articles(df[["row_id", "split", "label", "y", "text"]].reset_index(drop=True),
+    return Articles(df[["row_id", "split", "category", "label", "y", "text"]]
+                    .reset_index(drop=True),
                     classes)
 
 

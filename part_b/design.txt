@@ -2,7 +2,7 @@
  NLP COURSE PROJECT - PART B - DESIGN
  News category classification with pre-trained models + model compression
  Assignment: part_b/NLP_part_b.pdf (60% of the grade). Part A design: design.txt
- Status: v0.4 - 2027-01-01 (B0-B6 done, B7 open: section 16)
+ Status: v0.5 - 2027-01-02 (B0-B6 done, B7 open: section 16)
 ================================================================================
 
 0. GOAL AND DELIVERABLES
@@ -299,10 +299,12 @@ per model.
   - Per class: where does pre-training help most? IDENTITY & VOICES and
     WORLD & U.S. NEWS are the ones to watch, they are defined by audience or
     region and not by topic.
-  - Errors: articles that all models get wrong. Read a sample of about 100 and
-    sort them: label noise, several correct topics, too little text, or the
-    models are wrong. Two of us sort the same sample and we report Cohen's
-    kappa (Lecture 6.2 part 1, slide 9). The task is in section 16.
+  - Errors: articles that all models get wrong, their classes, and a fixed
+    random sample of 10 of them shown with their original HuffPost category,
+    so the reader sees why (often the label is the section that published the
+    article, not its topic). A qualitative look, not a measurement. (Planned
+    first: two of us sort 100 of them and report Cohen's kappa. Dropped on
+    2027-01-02, section 15.)
   - Which classes lose the most after each compression method?
   - Do our results agree with the lecture's expectations (S21, S28, S35)?
     DistilBERT kept 97% of BERT's score with 40% fewer parameters. Do we?
@@ -415,7 +417,7 @@ reviewed and merged before the next one that needs it.
   B6  Final test evaluation and analysis
         test scores once for all final models, bootstrap, size and speed on
         CPU and GPU (with the Part A LSTM), flips and KL, per-class and error
-        analysis with kappa.
+        analysis (examples of the articles every model gets wrong).
   B7  Submission
         notebook finished and tested on a PC with no GPU, paper, ZIP.
         The task list is in section 16.
@@ -503,7 +505,6 @@ For the lecturer:
   - Do references count in the 6 pages?
 For the team:
   - Who writes which section of the paper (section 16).
-  - Who are the two raters of the error sample (section 16).
   - Answered: DeBERTa-v3 dropped (B3), QAT not done (B5). distilroberta-base,
     NF4 and retraining after pruning were not done, they go to future work
     unless the team decides otherwise before B7.
@@ -515,8 +516,8 @@ Class material (references/), and what it is used for:
   Lecture 4        Transformers: attention, encoder layers
   Lecture 5        BERT, RoBERTa, ELECTRA, DeBERTa: choice of models
   Lecture 6.2      Evaluation metrics. Mostly for generated text (BLEU, ROUGE,
-                   LLM judges), so not used for our scores. We take only
-                   Cohen's kappa.
+                   LLM judges), so not used for our scores. Cohen's kappa
+                   was planned for the error sorting, which was dropped.
   Lecture 8        Model compression: all of section 6
 
 Papers to read and cite:
@@ -638,6 +639,16 @@ Papers to read and cite:
   2027-01-01  Design v0.4: the assignment checklist updated, the B7 tasks, the
               team tasks and what the paper must include written down
               (section 16), open questions updated (section 13).
+  2027-01-02  Design v0.5. Error analysis: the sorting of 100 articles by two
+              raters (and kappa) dropped by the team, it is not required by the
+              assignment and would add little to a 6-page paper. Instead the analysis
+              notebook shows 10 random articles that every model gets wrong,
+              with their original HuffPost category: often the label is the
+              section that published the article (COMEDY, WOMEN, U.S. NEWS),
+              not its topic. results/analysis/error_sample.csv removed. Also
+              decided: no more hyperparameter runs (only the learning rate was
+              searched, the rest follows the papers), the limits go in the
+              paper (section 16).
 
 
 16. B7 TASKS, TEAM TASKS AND THE PAPER
@@ -695,17 +706,6 @@ general rules of NLP_part_a.pdf that Part B keeps (same task, same data):
   Only what is in the paper is graded    B        OPEN     paper below
 
 Team tasks (people, not code):
-  [ ] Error sample: two people sort the 100 articles of
-      part_b/results/analysis/error_sample.csv, each on their own, without
-      seeing the other's column. One word per article in rater_1 or rater_2:
-        label     the label looks wrong: the text is clearly about another class
-        several   the text fits the label and the predicted class both
-        little    too little text to tell (very short, or no clear topic)
-        model     the label is right and clear: the models are wrong
-      In Excel, save as "CSV UTF-8". About 30-45 minutes per person. Do not
-      make the two columns agree afterwards: the disagreement is what kappa
-      measures. The analysis notebook then shows the shares and kappa, and the
-      file is committed in a PR.
   [ ] Ask the lecturer the questions of section 13 (ZIP size, a link to the
       weights, do references count in the 6 pages). The ZIP plan depends on it.
   [ ] Decide who writes which section of the paper.
@@ -724,8 +724,10 @@ Code and submission tasks:
       merged notebook and the paper on top, part_b/ code, the shared data and
       the Part A modules it imports, pinned requirements, the weights (or the
       link, per the lecturer's answer).
-  [ ] Rerun the analysis notebook once the raters are done, merge the
-      notebooks again, all claims cells pass.
+  [ ] Optional: the CC-News check of section 3 (is RoBERTa's lead over BERT
+      larger on test articles from Sep 2016 - Feb 2019, the dates of its
+      news data?). Minutes, from the saved test predictions, no training.
+      If not done, the paper says it was not checked.
   [ ] Test: unzip in a clean folder on a PC with no GPU (Windows or Mac if
       possible), install the requirements, run the notebook top to bottom.
   Done when: the ZIP runs on a clean PC with no errors and the paper PDF is
@@ -748,7 +750,7 @@ from the notebook tables, no milestone names):
   - AdamW, linear warm-up, BF16 mixed precision, early stopping and dynamic
     padding are the standard BERT fine-tuning recipe, not course material:
     say so with the citation. The NLP ideas themselves are from the lectures
-    (Lectures 3-5, 8, 6.2).
+    (Lectures 3-5, 8).
   - Why fine-tuning needs a small learning rate: catastrophic forgetting
     (Sun et al., 2019).
   - Teacher and student explained, and the framing of both comparisons:
@@ -771,4 +773,17 @@ from the notebook tables, no milestone names):
   - Future work: QAT for the teacher, retraining after pruning, the optional
     models and NF4.
   - Analysis: per-class gains, confused pairs, the articles all models get
-    wrong, the error kinds and kappa of the two raters.
+    wrong and the examples of them (with their original category).
+  - Limits to state plainly (no new runs, team decision 2027-01-02):
+    - Only the learning rate was searched (plus head only against all
+      layers). Batch size and the schedule follow the BERT and RoBERTa
+      papers, max_len comes from our data, epochs from early stopping.
+    - RoBERTa used all 4 epochs and most students were still improving at
+      epoch 4, so a longer budget might add a little.
+    - INT8 is dynamic (activations quantized at run time), so no
+      calibration set was needed, unlike the static post-training
+      quantization of Lecture 8 (slides 9, 13, 56). Say why it was chosen.
+    - The error analysis is a look at 10 examples, not a measurement. No
+      human sorting and no kappa.
+    - Speed on one PC. The compressed versions come from the first seed.
+    - The CC-News overlap (above), if not checked.

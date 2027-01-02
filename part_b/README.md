@@ -162,12 +162,9 @@ the median of `latency_repeats` passes, with `cpu_threads` CPU threads. CPU and 
 measured apart. It needs Part A's checkpoints for the LSTM and GRU. One row per model,
 version, device and batch size goes to `results/benchmark.csv`.
 
-**The error sample**: the notebook of the analysis writes `results/analysis/error_sample.csv`
-once, a fixed sample of test articles that every model gets wrong. Two people fill the columns
-`rater_1` and `rater_2` on their own, each with one kind per article: `label`, `several`,
-`little` or `model` (the notebook explains each). The notebook then reports their agreement
-(Cohen's kappa). It never writes over a filled file. In Excel, save it as "CSV UTF-8"
-(plain "CSV" is read too, but may lose characters that are not in the Windows code page).
+**The error examples**: the notebook of the analysis shows `error_examples` random test
+articles that every final model gets wrong (seed `error_examples_seed`), with their original
+HuffPost category, their class and the class most models chose. Nothing is written to disk.
 
 ## Notebooks
 
