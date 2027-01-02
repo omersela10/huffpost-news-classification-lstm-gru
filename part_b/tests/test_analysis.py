@@ -39,35 +39,20 @@ def test_confused_pairs_counts_both_directions(table):
     assert top["share of answers"] == f"{100 * 5 / 12:.2f}%"
 
 
-def test_all_wrong_and_the_error_sample(table, tiny_cfg):
+def test_all_wrong_and_the_error_examples(table):
     wrong = analysis.all_wrong(table, ["m1", "m2", "m3"])
     assert list(table.row_id[wrong]) == [11, 13, 15]  # every model wrong only on these
     articles = Articles(pd.DataFrame({"row_id": table.row_id, "split": "test",
+                                      "category": [f"CAT {r}" for r in table.row_id],
                                       "label": "x", "y": table.label,
                                       "text": [f"text {r}" for r in table.row_id]}), CLASSES)
-    sample = analysis.load_or_make_sample(tiny_cfg, table, ["m1", "m2", "m3"], articles,
-                                          CLASSES, n=5, seed=0)
-    assert list(sample.row_id) == [11, 13, 15]
-    assert sample.loc[0, "text"] == "text 11" and sample.loc[0, "true class"] == "A"
-    assert sample.loc[0, "most models answered"] == "B"
-    assert sample.loc[0, "models that answered it"] == "2 of 3"
-    assert analysis.agreement(sample) is None              # not sorted yet
-    # a filled file is read, never written over
-    sample[list(analysis.RATERS)] = [["label", "Label "], ["model", "little"],
-                                     ["several", "several"]]
-    sample.to_csv(analysis.sample_path(tiny_cfg), index=False)
-    again = analysis.load_or_make_sample(tiny_cfg, table, ["m1"], articles, CLASSES, 5, 1)
-    assert list(again.rater_1) == ["label", "model", "several"]
-    res = analysis.agreement(again)
-    assert res["agreement"] == pytest.approx(2 / 3) and res["articles"] == 3
-    assert res["counts"].loc["label"].tolist() == [1, 1]
-    assert -1 <= res["kappa"] <= 1
-
-
-def test_agreement_kappa_and_unknown_kinds():
-    full = pd.DataFrame({"rater_1": ["label", "model", "little", "several"] * 5,
-                         "rater_2": ["label", "model", "little", "several"] * 5})
-    assert analysis.agreement(full)["kappa"] == pytest.approx(1.0)
-    bad = full.assign(rater_2=["typo"] * 20)
-    with pytest.raises(ValueError, match="unknown kinds"):
-        analysis.agreement(bad)
+    examples = analysis.error_examples(table, ["m1", "m2", "m3"], articles, CLASSES, n=5, seed=0)
+    assert list(examples.row_id) == [11, 13, 15]          # fewer than n: all of them, in order
+    first = examples.iloc[0]
+    assert (first["text"], first["original category"], first["true class"]) == \
+        ("text 11", "CAT 11", "A")
+    assert first["most models answered"] == "B"           # m1 and m2 said B, m3 said C
+    assert first["models that answered it"] == "2 of 3"
+    two = analysis.error_examples(table, ["m1", "m2", "m3"], articles, CLASSES, n=2, seed=0)
+    again = analysis.error_examples(table, ["m1", "m2", "m3"], articles, CLASSES, n=2, seed=0)
+    assert len(two) == 2 and two.equals(again)            # the same seed, the same examples

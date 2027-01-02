@@ -59,8 +59,8 @@ latency_warmup: 2
 # Test scores and analysis
 bootstrap_samples: 1000      # resamples of the test articles (and seeds) for the intervals
 bootstrap_seed: 0
-error_sample_size: 100       # articles every model gets wrong, sorted by hand by two people
-error_sample_seed: 0
+error_examples: 10           # articles every model gets wrong, shown as examples
+error_examples_seed: 0
 
 # Environment check
 check_steps_gpu: 60         # timed training steps on a GPU
